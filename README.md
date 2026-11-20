@@ -29,7 +29,7 @@ Los registros cubren propiedades sujetas al programa municipal y la cobertura ca
 | Variables espaciales | Latitud, longitud, ubicación y área comunitaria |
 | Calidad preliminar | ≈23,26 % de celdas faltantes sobre las 30 columnas originales. Entre las posibles causas están exenciones, campos no aplicables o incorporados en años posteriores y reportes de cobertura incompleta. |
 
-Las cifras describen el alcance auditado antes de preparar el repositorio. El equipo registrará la versión exacta de la exportación que use para reproducirlas. Véase [Diccionario de datos](docs/diccionario_datos.md).
+La [auditoría B1 de la fuente y la exploración](docs/auditoria_fuente_y_exploracion.md) confirmó estas dimensiones y ausencias en la copia local. Véase el [diccionario de datos](docs/diccionario_datos.md).
 
 ## Research Objectives
 
@@ -42,7 +42,7 @@ Las cifras describen el alcance auditado antes de preparar el repositorio. El eq
 - Evaluar la variación espacial y la cobertura de los indicadores por área comunitaria.
 - Medir el efecto de las reglas de inclusión y de los faltantes sobre los resultados descriptivos.
 
-Las [diez preguntas preliminares](docs/preguntas_de_negocio.md) quedan sujetas a revisión del equipo.
+El repositorio conserva un [banco de diez propuestas iniciales](docs/preguntas_de_negocio.md), no las preguntas finales. Según el estado informado por el equipo, el documento colaborativo tiene siete preguntas redactadas (tres de Matías y cuatro de Samir) y tres pendientes de Luis, sin aprobación final.
 
 ## Analytical Approach
 
@@ -78,6 +78,8 @@ Se planea verificar el esquema y la unidad propiedad-año, documentar el tratami
 3. Exporta el CSV desde el portal oficial y sigue la [guía de datos](data/README.md) para conservar el original y configurar las rutas locales o de Drive.
 4. Cuando se integren los notebooks, abre [Google Colab](https://colab.research.google.com/), elige **Archivo → Abrir cuaderno → GitHub** y usa una cuenta con acceso al repositorio privado. También puedes descargar desde GitHub la copia autorizada y abrirla con **Subir** en Colab. Ejecuta las etapas en el [orden documentado](notebooks/README.md), de arriba abajo en una sesión nueva por notebook.
 
+Para la entrega de los insumos, consulta el [contrato de datos de la copia recibida](docs/contrato_datos.md) y la [guía de integración en Colab](docs/integracion_colab.md).
+
 ## Reproducibility
 
 - Guarda el archivo original sin modificar y registra URL, fecha de descarga, hash SHA-256, dimensiones y alcance.
@@ -87,9 +89,9 @@ Se planea verificar el esquema y la unidad propiedad-año, documentar el tratami
 
 ## Project Status
 
-**In development — Initial repository setup**
+**In development — Source audit complete**
 
-El Avance 1 fue registrado por el equipo mediante Google Forms. El EDA, la limpieza, las respuestas a las preguntas, las visualizaciones y la presentación quedan pendientes de integración o desarrollo.
+El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. Se revisó la exploración de Matías y se reprodujeron sus cifras principales mediante comprobaciones independientes, sin ejecutar el notebook. Quedan pendientes su integración y ejecución en un entorno limpio, así como la limpieza, el análisis, las visualizaciones y la presentación.
 
 ## Team
 

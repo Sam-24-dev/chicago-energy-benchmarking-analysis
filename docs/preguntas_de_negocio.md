@@ -1,6 +1,6 @@
-# Diez preguntas de negocio
+# Banco inicial: diez propuestas de preguntas de negocio
 
-**Estado.** Propuestas preliminares pendientes de revisión y aprobación por el Grupo 3. Cada análisis deberá documentar elegibilidad, unidad de observación, tamaño de muestra, cobertura y limitaciones específicas.
+**Estado.** Las diez propuestas de esta página son el banco inicial del repositorio, no la lista final del Grupo 3. Según el estado informado por el equipo, hay siete preguntas redactadas en el documento colaborativo (tres de Matías y cuatro de Samir) y tres posiciones pendientes de Luis. Las preguntas siguen en revisión. Cada análisis deberá documentar elegibilidad, unidad de observación, tamaño de muestra, cobertura y limitaciones específicas.
 
 | # | Pregunta | Variables | Técnica y visualización previstas | Uso y condición de interpretación |
 | --- | --- | --- | --- | --- |
