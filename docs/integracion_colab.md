@@ -1,13 +1,19 @@
 # Integración de la exploración desde Colab
 
-Aplicar este procedimiento **cuando Matías entregue la copia y el equipo autorice la integración**. El notebook original de Matías permanece intacto en su Colab; la revisión, los cambios de rutas y la ejecución se hacen sobre una copia.
+El **Grupo 3** es el equipo responsable de la exploración. El historial de Git y la revisión del equipo permiten reconocer las contribuciones sin atribuir la autoría exclusiva a una persona.
+
+- **Referencia histórica:** `data/incoming/Exploracion_dataset.ipynb` es el archivo recibido de Kevin Matías Morocho Sani. Se conserva intacto y fuera de Git.
+- **Colab compartido:** el Grupo 3 ya lo sincronizó manualmente. Según la revisión externa, sus 19 celdas fuente, incluidas las nueve de código, coinciden con la versión colaborativa `01_exploracion_grupo3.ipynb`. Las salidas guardadas no demuestran que se partió de un runtime nuevo.
+- **Copia reproducible:** [`notebooks/01_exploracion.ipynb`](../notebooks/01_exploracion.ipynb) es la versión preparada para Git, sin salidas guardadas. Usar su commit para identificar los cambios y las comprobaciones.
+
+Aplicar el procedimiento siguiente para futuras revisiones o sincronizaciones acordadas por el equipo. No sobrescribir el archivo recibido.
 
 ## Recibir y revisar la copia
 
-1. Pedir a Matías una versión identificada de `Exploracion_dataset.ipynb`. Puede entregar el `.ipynb` o exportarlo desde **Archivo → Descargar → Descargar .ipynb**. Conservar la entrega original sin cambios y usar una copia de trabajo.
+1. Utilizar la versión recibida e identificada de `Exploracion_dataset.ipynb`. Si se requiere otra copia, exportarla desde **Archivo → Descargar → Descargar .ipynb** con coordinación del equipo. Conservar el archivo recibido intacto y usar otra copia de trabajo.
 2. Desde una base acordada y con el árbol limpio, crear una rama de trabajo (por ejemplo, `git switch -c exploracion/integracion-colab`). Si el equipo confirma el nombre previsto, colocar la copia en `notebooks/01_exploracion.ipynb`. No sobrescribir el trabajo de otra persona.
 3. Revisar todas las celdas de código y Markdown, sus salidas, los adjuntos y los metadatos del notebook y de las celdas. Quitar de la copia credenciales, rutas personales, enlaces privados de acceso y salidas voluminosas o sensibles. Sustituir rutas fijas por una ruta de entrada configurable al CSV intacto, según el [contrato de datos](contrato_datos.md). Usar permisos de Drive del equipo, sin guardar credenciales ni rutas privadas en Git.
-4. Conservar a Matías como autor de la exploración en una celda Markdown inicial. Identificar la versión recibida y distinguir sus aportes de los ajustes de integración. Coordinar con él la revisión; no publicar el enlace privado al original sin su autorización.
+4. Identificar al **Grupo 3 como equipo responsable** de la exploración en la celda Markdown inicial. Identificar la versión recibida, distinguir los ajustes posteriores de portabilidad y mantener trazabilidad de contribuciones mediante Git y la revisión del equipo, sin asignar autoría exclusiva. No publicar el enlace privado al Colab fuente sin aprobación del grupo.
 
 ## Validar estructura y ejecución
 
@@ -24,4 +30,4 @@ Aplicar este procedimiento **cuando Matías entregue la copia y el equipo autori
 
 ## Revisar en Git
 
-Con autorización de entrega, agregar solo el notebook revisado (`git add -- notebooks/01_exploracion.ipynb`) y comprobar `git diff --cached --name-only` y el contenido del diff antes del commit. Publicar la rama y abrir un pull request hacia `main` según la [guía de colaboración](../CONTRIBUTING.md). Incluir autoría, cambios de portabilidad, versión del insumo sin enlaces privados y comprobaciones realizadas. Revisar **Files changed** con Matías y el equipo antes de fusionar. La integración de la exploración no aprueba sus propuestas de limpieza.
+Con autorización de entrega, agregar al índice únicamente los archivos acordados y comprobar `git diff --cached --name-only` y el contenido del diff antes del commit. Publicar solo la rama de trabajo y actualizar el pull request existente hacia `main`, o abrir uno si aún no existe, según la [guía de colaboración](../CONTRIBUTING.md). Registrar el equipo responsable, las contribuciones, los cambios de portabilidad, la versión del insumo sin enlaces privados y las comprobaciones realizadas. Revisar **Files changed** con el equipo antes de fusionar. Integrar la exploración no aprueba una política de limpieza.
