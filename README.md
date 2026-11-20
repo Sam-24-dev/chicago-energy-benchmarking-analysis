@@ -42,7 +42,7 @@ La [auditoría B1 de la fuente y la exploración](docs/auditoria_fuente_y_explor
 - Evaluar la variación espacial y la cobertura de los indicadores por área comunitaria.
 - Medir el efecto de las reglas de inclusión y de los faltantes sobre los resultados descriptivos.
 
-El repositorio conserva un [banco de diez propuestas iniciales](docs/preguntas_de_negocio.md), no las preguntas finales. Según el estado informado por el equipo, el documento colaborativo tiene siete preguntas redactadas (tres de Matías y cuatro de Samir) y tres pendientes de Luis, sin aprobación final.
+Las [diez preguntas de negocio](docs/preguntas_de_negocio.md) del grupo, con sus técnicas previstas, están completas en el documento colaborativo y se reproducen en el repositorio.
 
 ## Analytical Approach
 
@@ -89,9 +89,9 @@ Para la entrega de los insumos, consulta el [contrato de datos de la copia recib
 
 ## Project Status
 
-**In development — Source audit complete**
+**In development — Exploration integrated, business questions complete**
 
-El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. Se revisó la exploración de Matías y se reprodujeron sus cifras principales mediante comprobaciones independientes, sin ejecutar el notebook. Quedan pendientes su integración y ejecución en un entorno limpio, así como la limpieza, el análisis, las visualizaciones y la presentación.
+El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. La exploración está integrada en [`notebooks/01_exploracion.ipynb`](notebooks/01_exploracion.ipynb) y se validó su ejecución completa en un entorno limpio, local y en Colab. Las diez preguntas de negocio están redactadas. Quedan pendientes la limpieza, las nuevas métricas, el análisis, las visualizaciones y la presentación.
 
 ## Team
 
