@@ -1,0 +1,44 @@
+# Datos de trabajo. Conservar la documentación del directorio.
+/data/*
+!/data/README.md
+
+# Credenciales y configuración local
+.env
+.env.*
+.envrc
+.netrc
+.pypirc
+.secrets/
+secrets/
+credentials/
+credentials*.json
+client_secret*.json
+service-account*.json
+service_account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Python y Jupyter
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Temporales y sistema operativo
+tmp/
+temp/
+*.tmp
+*.swp
+*~
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

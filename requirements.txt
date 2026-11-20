@@ -1,0 +1,3 @@
+# Dependencias iniciales. Registrar las versiones del entorno al validar los notebooks.
+numpy
+pandas

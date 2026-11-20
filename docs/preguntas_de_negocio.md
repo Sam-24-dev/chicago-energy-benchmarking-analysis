@@ -1,0 +1,18 @@
+# Diez preguntas de negocio
+
+**Estado.** Propuestas preliminares pendientes de revisión y aprobación por el Grupo 3. Cada análisis deberá documentar elegibilidad, unidad de observación, tamaño de muestra, cobertura y limitaciones específicas.
+
+| # | Pregunta | Variables | Técnica y visualización previstas | Uso y condición de interpretación |
+| --- | --- | --- | --- | --- |
+| 1 | ¿Cómo varía la intensidad energética de sitio entre usos y tamaños de propiedad en un mismo año? | Año, uso principal, superficie, Site EUI | Medianas e IQR por estrato, cajas facetadas | Definir referencias operativas entre pares. Mostrar tamaño por estrato. |
+| 2 | ¿Qué propiedades aparecen de forma recurrente por encima del percentil alto de sus pares? | ID, año, uso, superficie, Site EUI | Percentiles por estrato y recurrencia documentada, matriz propiedad-año | Priorizar revisión de reportes. Exigir cobertura longitudinal y estabilidad del grupo de pares. |
+| 3 | ¿Cómo difiere la tendencia anual del conjunto disponible respecto de un panel con presencia repetida? | ID, año, Site EUI, estado, uso | Medianas anuales y cambios pareados cuando corresponda, líneas paralelas | Cuantificar sensibilidad a composición. Informar qué propiedades quedan fuera del panel. |
+| 4 | ¿Cuánto cambia la posición relativa entre pares al usar la EUI normalizada por clima? | Site EUI, Weather Normalized Site EUI, año, uso, superficie | Comparación pareada y cambios de percentil, dispersión con diagonal | Evaluar robustez de las prioridades. Usar la misma muestra con ambas métricas. |
+| 5 | ¿Qué categorías concentran emisiones observadas y en cuáles la intensidad de emisiones es mayor entre pares? | Emisiones totales, intensidad GHG, uso, superficie, año | Suma de emisiones observadas y medianas de intensidad, barras y cajas | Distinguir concentración de volumen frente a intensidad. Indicar cobertura y denominador de cada indicador. |
+| 6 | ¿Dónde coinciden intensidad elevada y cobertura suficiente dentro de un uso y año comparables? | Área comunitaria, coordenadas, año, uso, superficie, Site EUI | Agregación por área, mapa y tabla de tamaños | Priorizar revisiones geográficas. Validar georreferenciación y tratar grupos pequeños por separado. |
+| 7 | ¿Qué faltantes cambian por año y estado del reporte en energía, emisiones y ubicación? | Año, estado, indicadores de presencia por campo | Proporciones con denominadores explícitos, mapa de calor | Detectar dónde hacen falta mejores datos. Distinguir cambios de esquema y ausencias no explicadas. |
+| 8 | ¿Cómo cambia la mezcla de electricidad y gas dentro de usos comparables a lo largo del tiempo? | Electricidad, gas, otras fuentes disponibles, uso, año | Participaciones sobre un denominador energético documentado, barras apiladas | Explorar dependencias de fuentes. Evaluar combustibles omitidos y documentar reglas de inclusión antes de calcular. |
+| 9 | ¿En qué usos difiere la proporción con puntaje ENERGY STAR entre los reportes disponibles? | ENERGY STAR Score, uso, año, estado | Proporciones por grupo y tamaño, barras facetadas | Juzgar el alcance de comparaciones basadas en puntaje. La elegibilidad depende del tipo de propiedad. |
+| 10 | ¿Cuánto cambia la referencia energética al incluir campus con varios edificios? | Número de edificios, ID, uso, año, superficie, Site EUI | Comparación descriptiva con y sin campus multiedificio, gráfico de puntos | Determinar si conviene separar campus y propiedades individuales. Mantener la unidad propiedad-año. |
+
+Fuente de variables y unidades. [Metadatos oficiales de la Ciudad](https://data.cityofchicago.org/api/views/xq83-jr8c).
