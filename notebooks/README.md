@@ -6,6 +6,7 @@ Orden previsto una vez incorporados los archivos.
 | --- | --- | --- |
 | `01_exploracion.ipynb` | Verificar esquema, cobertura anual, unidad propiedad-año, estados, distribuciones y faltantes. | Exportación original → diagnóstico y criterios para revisar. |
 | `02_limpieza_transformacion.ipynb` | Aplicar reglas acordadas y documentar variables derivadas, unidades y cobertura después de cada decisión. | Original y reglas aprobadas → datos procesados fuera de Git. |
+| `02b_metricas.ipynb` | Calcular las cinco métricas nuevas con sus filtros, cobertura y referencias. Ver [métricas nuevas](../docs/metricas_nuevas.md). | Original → tabla `metricas` por `Row_ID`; se recalculará sobre los datos limpios. |
 | `03_analisis_visualizacion.ipynb` | Responder las preguntas acordadas con resúmenes, comparaciones históricas, visualizaciones y análisis geoespacial. | Datos procesados → figuras, tablas agregadas y conclusiones. |
 
 La copia integrada de [la exploración del Grupo 3](01_exploracion.ipynb) conserva el orden y los cálculos de la versión exploratoria recibida. Las salidas se regeneran al ejecutar todas las celdas en orden; la copia destinada a Git no las guarda.

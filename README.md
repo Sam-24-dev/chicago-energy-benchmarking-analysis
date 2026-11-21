@@ -91,7 +91,7 @@ Para la entrega de los insumos, consulta el [contrato de datos de la copia recib
 
 **In development — Exploration integrated, business questions complete**
 
-El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. La exploración está integrada en [`notebooks/01_exploracion.ipynb`](notebooks/01_exploracion.ipynb) y se validó su ejecución completa en un entorno limpio, local y en Colab. Las diez preguntas de negocio están redactadas. Quedan pendientes la limpieza, las nuevas métricas, el análisis, las visualizaciones y la presentación.
+El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. La exploración está integrada en [`notebooks/01_exploracion.ipynb`](notebooks/01_exploracion.ipynb) y se validó su ejecución completa en un entorno limpio, local y en Colab. Las diez preguntas de negocio están redactadas y las cinco [métricas nuevas](docs/metricas_nuevas.md) están definidas y calculadas sobre el CSV original en [`notebooks/02b_metricas.ipynb`](notebooks/02b_metricas.ipynb). Quedan pendientes la limpieza, el recálculo de las métricas sobre los datos limpios, el análisis, las visualizaciones y la presentación.
 
 ## Team
 
