@@ -17,10 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "63763f7ee4bd413bb488db25e7b2aafe709e20d05f281280f32fe0ab44023a84"
+NOTEBOOK_LF_SHA = "1c4b061cec469a7f787a65da565b040ff170c821f6c64c2aea07c01b7bc9c836"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
 CELDAS_R5R = (21, 23, 25, 27)
 CELDAS_R5W = (29, 31)
+CELDAS_R5AC = (33,)
 CLAVES = ["ID", "Data Year", "Row_ID"]
 Numero = int | float | None
 SerieAnual = dict[str, dict[int, Numero]]
@@ -36,7 +37,7 @@ def cargar_c2a() -> dict[str, Any]:
     cells = json.loads(raw)["cells"]
     env: dict[str, Any] = {}
     with redirect_stdout(io.StringIO()):
-        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W):
+        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W, *CELDAS_R5AC):
             cell = cells[i - 1]
             if cell["cell_type"] != "code":
                 raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
@@ -587,7 +588,8 @@ class InvariantesCSVOriginal(unittest.TestCase):
         self.assertEqual(
             set(resumen),
             set(esperados)
-            | {"P1_contexto_r5w", "P5_pares_observados_r5w", "P5_contexto_r5w"},
+            | {"P1_contexto_r5w", "P5_pares_observados_r5w", "P5_contexto_r5w"}
+            | {"P6.3_contexto_r5ac", "P6.6_contexto_r5ac", "P6.9_contexto_r5ac"},
         )
         for nombre, (unidad, base, n, exclusivos) in esperados.items():
             with self.subTest(escenario=nombre):
@@ -687,6 +689,121 @@ class InvariantesCSVOriginal(unittest.TestCase):
         self.assertEqual(int(result["minimo_20"].sum()), 0)
         self.assertFalse(bool(result.loc[0, "minimo_10"]))
         self.assertTrue(bool(result.loc[18, "minimo_10"]))
+
+    def test_p6_contexto_coberturas_motivos_y_coordenadas(self):
+        env = self.c2a
+        resumen, motivos, vistas = (
+            env[k] for k in ("resumen_r5r", "motivos_r5r", "vistas_r5r")
+        )
+        casos = {
+            "P6.3_contexto_r5ac": (22_514, [308, 5_329, 178, 0, 0, 0, 0, 0]),
+            "P6.6_contexto_r5ac": (21_533, [308, 6_485, 3, 0, 0, 0, 0, 0]),
+            "P6.9_contexto_r5ac": (21_531, [308, 6_490, 0, 0, 0, 0, 0, 0]),
+        }
+        tabla = env["p6_filas_r5ac"]
+        self.assertEqual(len(tabla), 28_329)
+        comunidad = tabla["Community Area"]
+        self.assertEqual((int(comunidad.isna().sum()), comunidad.nunique()), (308, 157))
+        self.assertEqual(comunidad.str.upper().nunique(), 80)
+        coords = env["p6_conteos_coordenadas_r5ac"]
+        self.assertEqual(coords["universo"].tolist(), [28_314, 0, 15])
+        for nombre, (n, exclusivos) in casos.items():
+            with self.subTest(escenario=nombre):
+                self.assertEqual(resumen[nombre]["unidad"], "propiedad-a\u00f1o")
+                self.assertEqual(resumen[nombre]["base"], 28_329)
+                self.assertEqual(resumen[nombre]["candidatos"], n)
+                self.assertEqual(resumen[nombre]["no_candidatos"], 28_329 - n)
+                self.assertEqual(motivos[nombre]["exclusivo"].tolist(), exclusivos)
+                self.assertEqual(sum(exclusivos), 28_329 - n)
+                vista = vistas[nombre]
+                self.assertTrue(vista.index.is_unique)
+                self.assertEqual(len(vista), 28_329)
+                self.assertTrue(
+                    vista["motivo_exclusivo"]
+                    .isna()
+                    .equals(vista["candidato_provisional"])
+                )
+                self.assertEqual(coords[nombre].tolist(), [n - 7, 0, 7])
+                self.assertEqual(int(vista["candidato_provisional"].sum()), n)
+        for tabla_agrupada in env["p6_distribuciones_r5ac"].values():
+            self.assertEqual(int(tabla_agrupada["base"].sum()), 28_329)
+            for nombre, (n, _) in casos.items():
+                self.assertEqual(int(tabla_agrupada[nombre].sum()), n)
+
+    def test_p6_sintetico_ceros_literales_y_coordenadas_no_validan_area(self):
+        env = self.c2a
+        pd = env["pd"]
+        area, uso, eui, gei, intensidad = (
+            env[k] for k in ("area", "tipo", "eui", "ghg", "intensidad_gei")
+        )
+        valores = pd.array([0, 1, 2, 1, None, 1, 1, 1, 1, -1], dtype="Float64")
+        tabla = pd.DataFrame(
+            {
+                "Community Area": pd.array(
+                    [
+                        "LOOP",
+                        "Loop",
+                        "LOOP",
+                        None,
+                        "LOOP",
+                        "LOOP",
+                        "LOOP",
+                        "LOOP",
+                        "LOOP",
+                        "LOOP",
+                    ],
+                    dtype="string",
+                ),
+                uso: pd.array(
+                    [
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Office",
+                        None,
+                        "Not Available",
+                        "Office",
+                        "Office",
+                        "Office",
+                    ],
+                    dtype="string",
+                ),
+                area: pd.array(
+                    [10, 10, 10, 10, 10, 10, 10, 0, -1, 10], dtype="Float64"
+                ),
+                eui: valores,
+                gei: valores.copy(),
+                intensidad: valores.copy(),
+                "Latitude": pd.array(
+                    [41, None, 41, 41, 41, 41, 41, 41, 41, 41], dtype="Float64"
+                ),
+                "Longitude": pd.array(
+                    [-87, None, None, -87, -87, -87, -87, -87, -87, -87],
+                    dtype="Float64",
+                ),
+            }
+        )
+        before = tabla.copy(deep=True)
+        for magnitud in (eui, gei, intensidad):
+            candidato, motivos = env["condiciones_p6_r5ac"](tabla, magnitud)
+            self.assertEqual(candidato.tolist(), [True, True, True] + [False] * 7)
+            pendiente = ~candidato
+            exclusivos = []
+            for bruto in motivos.values():
+                primero = bruto.fillna(False) & pendiente
+                exclusivos.append(int(primero.sum()))
+                pendiente &= ~primero
+            self.assertFalse(bool(pendiente.any()))
+            self.assertEqual(sum(exclusivos), 7)
+        estados = env["coordenadas_p6_r5ac"](tabla)
+        self.assertEqual(
+            estados.iloc[:3].tolist(),
+            ["par observado", "ambas ausentes", "par incompleto"],
+        )
+        self.assertNotIn("validada", " ".join(estados.tolist()))
+        self.assertEqual(tabla.loc[:1, "Community Area"].tolist(), ["LOOP", "Loop"])
+        pd.testing.assert_frame_equal(tabla, before)
 
 
 if __name__ == "__main__":
