@@ -1,0 +1,556 @@
+"""Contratos de prueba C2B; los escenarios sintéticos no aprueban filtros C."""
+
+import csv
+import io
+import json
+import math
+import unicodedata
+import unittest
+from collections import Counter
+from contextlib import redirect_stdout
+from decimal import Decimal
+from hashlib import sha256
+from pathlib import Path
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parents[1]
+CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
+NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
+CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
+NOTEBOOK_LF_SHA = "0aa4854f3fbcbd190aaa17e7e57cc80879124199429c1e96c2f8fef46d565e07"
+CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
+CLAVES = ["ID", "Data Year", "Row_ID"]
+Numero = int | float | None
+SerieAnual = dict[str, dict[int, Numero]]
+
+
+def cargar_c2a() -> dict[str, Any]:
+    # Ejecutar únicamente celdas inspeccionadas de la versión integrada, no un notebook editado.
+    raw = NOTEBOOK.read_bytes()
+    if sha256(raw.replace(b"\r\n", b"\n")).hexdigest() != NOTEBOOK_LF_SHA:
+        raise AssertionError("Notebook 02 distinto de la versión C2A auditada")
+    if sha256(CSV.read_bytes()).hexdigest() != CSV_SHA:
+        raise AssertionError("SHA-256 del CSV distinto del original auditado")
+    cells = json.loads(raw)["cells"]
+    env: dict[str, Any] = {}
+    with redirect_stdout(io.StringIO()):
+        for i in CELDAS_C2A:
+            cell = cells[i - 1]
+            if cell["cell_type"] != "code":
+                raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
+            source = "".join(cell["source"])
+            if i == 2:
+                # C2A admite configurar la ruta. Fijarla evita seleccionar otro CSV por cwd.
+                if source.count("CSV_PATH = None") != 1:
+                    raise AssertionError("Configuración de CSV_PATH inesperada")
+                source = source.replace("CSV_PATH = None", f"CSV_PATH = {str(CSV)!r}")
+            exec(compile(source, f"{NOTEBOOK.name}:celda-{i}", "exec"), env)  # nosec B102
+    return env
+
+
+def no_negativo(x: Numero) -> bool:
+    return x is not None and x >= 0
+
+
+def positivo(x: Numero) -> bool:
+    return x is not None and x > 0
+
+
+def dentro(x: Numero, minimo: int, maximo: int) -> bool:
+    return x is not None and minimo <= x <= maximo
+
+
+def intervalo_superficie(area: int) -> int | None:
+    # Cortes del piloto R2B, no una estratificación aprobada.
+    if area <= 0:
+        return None
+    return next(
+        (
+            i
+            for i, maximo in enumerate((50_000, 100_000, 200_000, 500_000))
+            if area <= maximo
+        ),
+        4,
+    )
+
+
+def pares_consecutivos(
+    series: SerieAnual, valida: Callable[[Numero], bool]
+) -> set[tuple[str, int, int]]:
+    return {
+        (ident, a, a + 1)
+        for ident, anios in series.items()
+        for a, valor in anios.items()
+        if valida(valor) and a + 1 in anios and valida(anios[a + 1])
+    }
+
+
+class EscenariosSinteticos(unittest.TestCase):
+    """Ejemplos ejecutables independientes del CSV y del notebook."""
+
+    def comprobar_particion(
+        self,
+        universo: set[str],
+        candidatos: set[str],
+        motivos: dict[str, set[str]],
+        esperados: dict[str, set[str]],
+        solapados: set[str],
+    ) -> None:
+        self.assertLessEqual(candidatos, universo)
+        no_candidatos = universo - candidatos
+        exclusiva: dict[str, set[str]] = {}
+        asignados: set[str] = set()
+        for nombre, bruto in motivos.items():
+            exclusiva[nombre] = bruto - asignados
+            asignados.update(bruto)
+        frecuencias = Counter(fila for bruto in motivos.values() for fila in bruto)
+        self.assertEqual(exclusiva, esperados)
+        self.assertEqual(asignados, no_candidatos)
+        self.assertEqual(sum(map(len, exclusiva.values())), len(no_candidatos))
+        self.assertEqual(len(candidatos) + len(asignados), len(universo))
+        self.assertEqual({fila for fila, n in frecuencias.items() if n > 1}, solapados)
+
+    def test_p1_limites_superficie(self):
+        casos = {
+            0: None,
+            1: 0,
+            50_000: 0,
+            50_001: 1,
+            100_000: 1,
+            100_001: 2,
+            200_000: 2,
+            200_001: 3,
+            500_000: 3,
+            500_001: 4,
+        }
+        self.assertEqual({area: intervalo_superficie(area) for area in casos}, casos)
+
+    def test_p1_p5_tamanos_de_grupo_solo_sensibilidad(self):
+        tamanos = (9, 10, 19, 20, 29, 30)
+        grupos = Counter(
+            (2023, f"uso-{i}", 0) for i, n in enumerate(tamanos) for _ in range(n)
+        )
+        for minimo, grupos_esperados, filas in ((10, 5, 108), (20, 3, 79), (30, 1, 30)):
+            with self.subTest(minimo=minimo):
+                pasan = [n for n in grupos.values() if n >= minimo]
+                self.assertEqual((len(pasan), sum(pasan)), (grupos_esperados, filas))
+        self.assertEqual(sum(grupos.values()), 117)
+
+    def test_p2_aplicabilidad_y_ausencia_no_son_lo_mismo(self):
+        # año, estrellas, uso, EUI: corte temporal del campo documentado en C2A.
+        filas = [
+            (2017, None, "Oficina", 1),
+            (2018, None, "Oficina", None),
+            (2018, 0, "Not Available", 0),
+            (2018, 2.5, None, 1),
+        ]
+        antes_del_campo = {
+            i for i, (y, s, _, _) in enumerate(filas) if y < 2018 and s is None
+        }
+        faltante_en_periodo = {
+            i for i, (y, s, _, _) in enumerate(filas) if y >= 2018 and s is None
+        }
+        self.assertEqual(
+            (len(filas), antes_del_campo, faltante_en_periodo), (4, {0}, {1})
+        )
+        self.assertEqual({i for i, (_, s, _, _) in enumerate(filas) if s == 0}, {2})
+        self.assertEqual(
+            {i for i, (_, _, t, _) in enumerate(filas) if t == "Not Available"}, {2}
+        )
+        self.assertEqual({i for i, (_, _, t, _) in enumerate(filas) if t is None}, {3})
+        self.assertEqual({i for i, (_, _, _, e) in enumerate(filas) if e == 0}, {2})
+
+    def test_p3_score_entre_uno_y_cien_sin_imputar(self):
+        filas = [
+            (None, 1, 1),
+            (0, 1, 1),
+            (1, 0, 0),
+            (100, 1, 1),
+            (101, 1, 1),
+            (50, 1, None),
+        ]
+        a = {i for i, row in enumerate(filas) if None not in row}
+        b = {
+            i
+            for i, (s, e, g) in enumerate(filas)
+            if dentro(s, 1, 100) and no_negativo(e) and no_negativo(g)
+        }
+        self.assertEqual((a, b), ({1, 2, 3, 4}, {2, 3}))
+        self.assertIsNone(filas[0][0])
+
+    def test_p4_cortes_pares_y_panel_no_comparten_denominador(self):
+        eui: SerieAnual = {
+            "A": {2021: 1, 2022: 3, 2023: 2},
+            "B": {2021: 3, 2023: 1},
+            "C": {2021: 0, 2022: 2},
+            "D": {2021: None, 2022: 1},
+            "E": {2021: -1, 2022: 3},
+        }
+        cortes = [
+            sum(y in valores for valores in eui.values()) for y in (2021, 2022, 2023)
+        ]
+        espera = {("A", 2021, 2022), ("A", 2022, 2023)}
+        self.assertEqual(cortes, [5, 4, 2])
+        # La serie no necesita área; el 10 % no interviene.
+        self.assertEqual(pares_consecutivos(eui, positivo), espera)
+        self.assertEqual(
+            pares_consecutivos(eui, no_negativo), espera | {("C", 2021, 2022)}
+        )
+        panel = {
+            k
+            for k, v in eui.items()
+            if all(positivo(v.get(y)) for y in (2021, 2022, 2023))
+        }
+        self.assertEqual(panel, {"A"})
+
+    def test_p5_ambas_eui_en_las_mismas_filas(self):
+        filas: dict[str, tuple[Numero, Numero]] = {
+            "ambas": (1, 2),
+            "sin_eui": (None, 3),
+            "sin_normalizada": (4, None),
+            "cero": (0, 2),
+            "negativa": (-1, 2),
+        }
+        a = {k for k, v in filas.items() if None not in v}
+        b = {k for k, v in filas.items() if all(no_negativo(x) for x in v)}
+        positiva = {k for k, v in filas.items() if all(positivo(x) for x in v)}
+        proyecciones = [{k: filas[k][i] for k in filas if k in b} for i in (0, 1)]
+        self.assertEqual(
+            (a, b, positiva),
+            ({"ambas", "cero", "negativa"}, {"ambas", "cero"}, {"ambas"}),
+        )
+        self.assertEqual(set(proyecciones[0]), set(proyecciones[1]))
+
+    def test_p6_etiqueta_coordenadas_y_unidades_distintas(self):
+        # etiqueta literal, coordenadas, ubicación corroborada, GEI total, intensidad GEI
+        filas = [
+            ("Loop", (41.88, -87.63), False, 0, None),
+            ("LOOP", None, False, None, 0),
+            (None, (41.88, -87.63), True, 2, 3),
+        ]
+        literal = Counter(etiqueta for etiqueta, *_ in filas)
+        comparacion = [
+            unicodedata.normalize("NFC", s).casefold()
+            for s, *_ in filas
+            if s is not None
+        ]
+        self.assertEqual(
+            (literal, comparacion),
+            (Counter({"Loop": 1, "LOOP": 1, None: 1}), ["loop", "loop"]),
+        )
+        self.assertEqual({i for i, (_, xy, _, _, _) in enumerate(filas) if xy}, {0, 2})
+        self.assertEqual(
+            {i for i, (_, _, validada, _, _) in enumerate(filas) if validada}, {2}
+        )
+        self.assertEqual(
+            {i for i, (*_, g, _) in enumerate(filas) if g is not None}, {0, 2}
+        )
+        self.assertEqual(
+            {i for i, (*_, g) in enumerate(filas) if g is not None}, {1, 2}
+        )
+
+    def test_p7_escenarios_y_motivos_exclusivos(self):
+        # electricidad, gas, uso, intensidad GEI; no se calcula M3 ni M4.
+        filas: dict[str, tuple[Numero, Numero, str | None, Numero]] = {
+            "solo_electricidad": (1, 0, "A", 0),
+            "solo_gas": (0, 1, "A", 1),
+            "faltante_negativo": (None, -1, "A", 1),
+            "negativo": (-1, 2, "A", 1),
+            "dos_ceros": (0, 0, "A", 1),
+            "sin_uso_ni_gei": (1, 1, "Not Available", None),
+            "sin_gei": (1, 1, "A", None),
+            "gei_negativo": (1, 1, "A", -1),
+        }
+        observadas = {
+            k for k, (e, g, _, _) in filas.items() if e is not None and g is not None
+        }
+        tecnica = {
+            k
+            for k, (e, g, _, _) in filas.items()
+            if no_negativo(e) and no_negativo(g) and (positivo(e) or positivo(g))
+        }
+        conjunta = {
+            k
+            for k, (_, _, u, ghg) in filas.items()
+            if k in tecnica and u not in (None, "Not Available") and no_negativo(ghg)
+        }
+        self.assertEqual(conjunta, {"solo_electricidad", "solo_gas"})
+        self.assertEqual(observadas, set(filas) - {"faltante_negativo"})
+        motivos = {
+            "faltante": set(filas) - observadas,
+            "negativo": {
+                k
+                for k, (e, g, _, _) in filas.items()
+                if any(x is not None and x < 0 for x in (e, g))
+            },
+            "doble_cero": {k for k, (e, g, _, _) in filas.items() if e == g == 0},
+        }
+        exclusivos = {
+            "faltante": {"faltante_negativo"},
+            "negativo": {"negativo"},
+            "doble_cero": {"dos_ceros"},
+        }
+        self.comprobar_particion(
+            set(filas), tecnica, motivos, exclusivos, {"faltante_negativo"}
+        )
+        motivos["uso"] = {
+            k for k, (_, _, u, _) in filas.items() if u in (None, "Not Available")
+        }
+        motivos["intensidad"] = {
+            k for k, (*_, g) in filas.items() if not no_negativo(g)
+        }
+        self.assertEqual(
+            {k: len(v) for k, v in motivos.items()},
+            {"faltante": 1, "negativo": 2, "doble_cero": 1, "uso": 1, "intensidad": 3},
+        )
+        exclusivos.update(
+            uso={"sin_uso_ni_gei"}, intensidad={"sin_gei", "gei_negativo"}
+        )
+        self.comprobar_particion(
+            set(filas),
+            conjunta,
+            motivos,
+            exclusivos,
+            {"faltante_negativo", "sin_uso_ni_gei"},
+        )
+
+    def test_p8_predicados_de_anio_no_son_edad_ni_cobertura_energetica(self):
+        # año construido, año reportado, edificios, EUI
+        filas = [
+            (1692, 2023, 1, 1),
+            (1800, 2023, 2, None),
+            (2023, 2023, 1, 0),
+            (2024, 2023, None, 3),
+            (0, 2023, 1, 3),
+            (None, 2023, 2, 3),
+        ]
+        coherente = {i for i, (b, a, _, _) in enumerate(filas) if dentro(b, 1, a)}
+        umbral_1800 = {i for i, (b, a, _, _) in enumerate(filas) if dentro(b, 1800, a)}
+        conjunta = {i for i in coherente if no_negativo(filas[i][3])}
+        campus = {i for i, (_, _, n, _) in enumerate(filas) if n is not None and n > 1}
+        self.assertEqual(
+            (coherente, umbral_1800, conjunta, campus),
+            ({0, 1, 2}, {1, 2}, {0, 2}, {1, 5}),
+        )
+        self.assertIsNone(filas[3][2])
+
+    def test_p9_disponibilidad_longitudinal_no_es_permanencia(self):
+        gei: SerieAnual = {
+            "A": {2021: 0, 2022: 1},
+            "B": {2021: 20, 2023: 1},
+            "C": {2021: None, 2022: 2},
+        }
+        repetidos = {
+            k for k, v in gei.items() if sum(no_negativo(x) for x in v.values()) >= 2
+        }
+        self.assertEqual(repetidos, {"A", "B"})
+        self.assertEqual(pares_consecutivos(gei, no_negativo), {("A", 2021, 2022)})
+        self.assertEqual(pares_consecutivos(gei, positivo), set())
+        # No hay clasificación de grandes emisores inferida de esos pares.
+
+    def test_p10_cero_fracciones_exencion_y_ventanas(self):
+        estrellas: SerieAnual = {
+            "completa_con_caida": {
+                2018: 2.5,
+                2019: 1,
+                2020: 2,
+                2021: 3,
+                2022: 3,
+                2023: 4,
+            },
+            "solo_extremos": {2018: 1, 2023: 3.5},
+            "cero": {2018: 0, 2023: 4},
+            "faltante": {2018: None, 2023: 2},
+            "fuera_de_rango": {2018: 0.5, 2023: 4},
+        }
+        extremos = {
+            k
+            for k, v in estrellas.items()
+            if all(dentro(v.get(y), 1, 4) for y in (2018, 2023))
+        }
+        completa = {
+            k
+            for k, v in estrellas.items()
+            if all(dentro(v.get(y), 1, 4) for y in range(2018, 2024))
+        }
+        self.assertEqual(extremos, {"completa_con_caida", "solo_extremos"})
+        self.assertEqual(completa, {"completa_con_caida"})
+        self.assertEqual(
+            [estrellas["completa_con_caida"][y] for y in (2018, 2019, 2023)],
+            [2.5, 1, 4],
+        )
+        self.assertIsNone(estrellas["faltante"][2018])
+        self.assertNotIn(2019, estrellas["solo_extremos"])
+        exenciones = {"desconocida": None, "explícita no": False, "explícita sí": True}
+        self.assertEqual(
+            {k for k, v in exenciones.items() if v is False}, {"explícita no"}
+        )
+        self.assertEqual(
+            {k for k, v in exenciones.items() if v is None}, {"desconocida"}
+        )
+
+
+class InvariantesCSVOriginal(unittest.TestCase):
+    """Regresión sobre el CSV auditado y las variables calculadas por C2A."""
+
+    c2a: dict[str, Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.c2a = cargar_c2a()
+
+    def test_integridad_dimensiones_y_ausencias(self):
+        original = self.c2a["original"]
+        self.assertEqual(sha256(CSV.read_bytes()).hexdigest(), CSV_SHA)
+        self.assertEqual(original.shape, (28_329, 30))
+        self.assertEqual(int(original.isna().to_numpy().sum()), 197_703)
+
+    def test_claves_preservadas_y_unicas(self):
+        original, datos, pd = (self.c2a[k] for k in ("original", "datos", "pd"))
+        self.assertFalse(datos[CLAVES].isna().any().any())
+        self.assertFalse(datos.duplicated(["ID", "Data Year"]).any())
+        self.assertTrue(datos["Row_ID"].is_unique)
+        pd.testing.assert_frame_equal(datos[CLAVES].astype("string"), original[CLAVES])
+        pd.testing.assert_series_equal(
+            datos["Data Year"].astype("string") + "-" + datos["ID"],
+            datos["Row_ID"],
+            check_names=False,
+        )
+
+    def test_original_literal_y_posiciones_nulas_preservadas(self):
+        original, datos, pd = (self.c2a[k] for k in ("original", "datos", "pd"))
+        with CSV.open(newline="", encoding="utf-8") as archivo:
+            literal = csv.reader(archivo)
+            self.assertEqual(next(literal), list(original.columns))
+            # zip estricto detecta filas añadidas/omitidas y compara texto y orden con la fuente.
+            for i, (raw, row) in enumerate(
+                zip(
+                    literal,
+                    original.fillna("").itertuples(index=False, name=None),
+                    strict=True,
+                )
+            ):
+                self.assertEqual(tuple(raw), row, f"Fila física de datos {i + 1}")
+        pd.testing.assert_frame_equal(datos.isna(), original.isna())
+        pd.testing.assert_frame_equal(
+            datos[self.c2a["texto"]], original[self.c2a["texto"]]
+        )
+
+    def test_conversiones_no_cambian_magnitudes(self):
+        original, datos, magnitudes, convertidas = (
+            self.c2a[k] for k in ("original", "datos", "magnitudes", "convertidas")
+        )
+        self.assertEqual(len(set(convertidas)), 20)
+        for nombre in convertidas:
+            with self.subTest(columna=nombre):
+                observadas = original[nombre].dropna()
+                magnitud = nombre in magnitudes
+                for i, (texto, valor) in enumerate(
+                    zip(observadas, datos.loc[observadas.index, nombre], strict=True)
+                ):
+                    decimal = Decimal(
+                        (texto.replace(".", "") if magnitud else texto).replace(
+                            ",", "."
+                        )
+                    )
+                    conserva = (
+                        int(decimal) == valor
+                        if nombre in self.c2a["enteros"]
+                        else math.isclose(
+                            float(decimal), valor, rel_tol=1e-14, abs_tol=0
+                        )
+                    )
+                    if not conserva:
+                        self.fail(
+                            f"{nombre}: conversión incoherente en el valor observado {i + 1}"
+                        )
+
+    def test_matriz_ab_p1_a_p10_unidades_y_denominadores(self):
+        esperados = dict(
+            zip(
+                [f"P{i}" for i in range(1, 11)],
+                [
+                    22_692,
+                    28_329,
+                    18_595,
+                    22_870,
+                    21_759,
+                    21_532,
+                    0,
+                    21_705,
+                    21_714,
+                    2_727,
+                ],
+                strict=True,
+            )
+        )
+        tabla = self.c2a["matriz_cobertura"].set_index("P")
+        self.assertEqual(set(tabla.index), set(esperados))
+        for pregunta, n in esperados.items():
+            with self.subTest(pregunta=pregunta):
+                fila = tabla.loc[pregunta]
+                unidad, base = (
+                    ("propiedad emparejada", 3_745)
+                    if pregunta == "P10"
+                    else ("propiedad-año", 28_329)
+                )
+                self.assertEqual(
+                    (fila["unidad"], fila["base"], fila["A_obs"], fila["B_sin_alerta"]),
+                    (unidad, base, n, n),
+                )
+
+    def test_ab_particiones_pares_panel_y_escenarios_de_apoyo(self):
+        for clave in (
+            "matriz_cobertura",
+            "cobertura_anual",
+            "cobertura_panel",
+            "cobertura_complementaria",
+        ):
+            tabla = self.c2a[clave]
+            self.assertTrue((tabla.A_obs + tabla.sin_info == tabla.base).all(), clave)
+            self.assertTrue(
+                (tabla.B_sin_alerta + tabla.B_alerta == tabla.A_obs).all(), clave
+            )
+            self.assertTrue(tabla.B_sin_alerta.between(0, tabla.A_obs).all(), clave)
+        p4 = self.c2a["p4_fijo"]
+        self.assertEqual(
+            (p4["base"], p4["filas_en_todos_los_anios"], p4["A_obs"]), (3_852, 208, 140)
+        )
+        self.assertEqual(self.c2a["total_pares_eui"], 18_134)
+        anual = self.c2a["cobertura_anual"].groupby("P")["base"].sum().to_dict()
+        self.assertEqual(anual, {"P4": 28_329, "P9": 28_329, "P10": 21_051})
+        tabla = self.c2a["cobertura_complementaria"]
+        # Dos escenarios de P7 con controles técnicos; B no es una regla C.
+        for nombre, a, b in (
+            ("Electricidad y gas", 21_484, 21_372),
+            ("Electricidad, gas, tipo e intensidad GEI", 20_272, 20_271),
+        ):
+            fila = tabla.loc[tabla["escenario"].eq(nombre)].iloc[0]
+            self.assertEqual((fila.base, fila.A_obs, fila.B_sin_alerta), (28_329, a, b))
+        estrellas = self.c2a["cobertura_estrellas"]
+        self.assertEqual(estrellas.ID_base.tolist(), [3_745, 3_803])
+        self.assertEqual(estrellas.A_obs.tolist(), [2_727, 2_521])
+        self.assertEqual(estrellas.A_solo_calificaciones_1_a_4.tolist(), [2_133, 1_398])
+
+    def test_alertas_c1_no_recortan_globalmente_el_universo(self):
+        marcas, datos = self.c2a["marcas"], self.c2a["datos"]
+        self.assertEqual(
+            marcas.sum().to_dict(),
+            {
+                "R1": 5_257,
+                "R2": 1_362,
+                "R3": 15,
+                "Marcadas": 6_634,
+                "No marcadas": 21_695,
+            },
+        )
+        self.assertTrue(marcas.index.equals(datos.index))
+        self.assertTrue(marcas[["R1", "R2", "R3"]].sum(axis=1).le(1).all())
+        self.assertEqual(int(self.c2a["universo_completo"].sum()), len(datos))
+        self.assertEqual(
+            int((self.c2a["universo_completo"] & marcas["Marcadas"]).sum()), 6_634
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
