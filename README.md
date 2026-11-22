@@ -29,7 +29,7 @@ Los registros cubren propiedades sujetas al programa municipal y la cobertura ca
 | Variables espaciales | Latitud, longitud, ubicación y área comunitaria |
 | Calidad preliminar | ≈23,26 % de celdas faltantes sobre las 30 columnas originales. Entre las posibles causas están exenciones, campos no aplicables o incorporados en años posteriores y reportes de cobertura incompleta. |
 
-La [auditoría B1 de la fuente y la exploración](docs/auditoria_fuente_y_exploracion.md) confirmó estas dimensiones y ausencias en la copia local. Véase el [diccionario de datos](docs/diccionario_datos.md).
+La [auditoría de la fuente y la exploración](docs/auditoria_fuente_y_exploracion.md) confirmó estas dimensiones y ausencias en la copia local. Véase el [diccionario de datos](docs/diccionario_datos.md).
 
 ## Research Objectives
 
@@ -46,7 +46,7 @@ Las [diez preguntas de negocio](docs/preguntas_de_negocio.md) del grupo, con sus
 
 ## Analytical Approach
 
-**Flujo previsto** · Adquisición → Exploración → Limpieza y transformación → Nuevas métricas → Análisis estadístico y geoespacial → Visualización → Conclusiones.
+**Flujo del estudio** · Adquisición → Exploración → Limpieza y transformación → Análisis estadístico → Visualización → Conclusiones. Las métricas adicionales se documentan por separado.
 
 Se planea verificar el esquema y la unidad propiedad-año, documentar el tratamiento de faltantes y anomalías, y evaluar métricas derivadas con referencias técnicas. Las comparaciones mostrarán tamaño de muestra y cobertura. Para los mapas se validará la geometría y el nivel de agregación antes de crear un GeoJSON.
 
@@ -91,7 +91,7 @@ Para la entrega de los insumos, consulta el [contrato de datos de la copia recib
 
 **In development — Exploration integrated, business questions complete**
 
-El Avance 1 fue registrado por el equipo mediante Google Forms. El equipo recibió y auditó el CSV. La exploración está integrada en [`notebooks/01_exploracion.ipynb`](notebooks/01_exploracion.ipynb) y se validó su ejecución completa en un entorno limpio, local y en Colab. Las diez preguntas de negocio están redactadas. Quedan pendientes la limpieza, las nuevas métricas, el análisis, las visualizaciones y la presentación.
+El estudio cuenta con exploración (Notebook 01), procesamiento no destructivo (Notebook 02) y análisis y visualización de las diez preguntas (Notebook 03). La documentación de las métricas adicionales se mantiene separada mientras concluye su integración. Los resultados se interpretan según su cobertura, sus criterios de selección y sus limitaciones; la preparación de la presentación continúa.
 
 ## Team
 

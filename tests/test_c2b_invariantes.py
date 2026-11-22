@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "9f6a6db06f4010ac7dd38b2cb5d28fc578a02463079e2ddd6d8f8183b1008a32"
+NOTEBOOK_LF_SHA = "a95c68a422ae001838027e4a4bd9e444a46bfbea7e512c04e8c7dbc4995f5265"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
 CELDAS_R5R = (21, 23, 25, 27)
 CELDAS_R5W = (29, 31)
@@ -1063,6 +1063,14 @@ class InvariantesCSVOriginal(unittest.TestCase):
                 Path(tmp), tablas, escenarios, CSV_SHA, 197703
             )
             self.assertTrue(db.is_file() and manifest.is_file())
+            self.assertEqual(
+                info["criterios"]["estado"],
+                "criterios_operativos_documentados_del_estudio",
+            )
+            self.assertEqual(
+                json.loads(manifest.read_text(encoding="utf-8"))["criterios"]["estado"],
+                info["criterios"]["estado"],
+            )
             self.assertEqual(
                 info["salidas"][db.name]["sha256"], sha256(db.read_bytes()).hexdigest()
             )
