@@ -28,3 +28,10 @@ Para Colab, descargar la copia `data/processed/c2c_final/02_limpieza_transformac
 ### Contrato para Notebook 03
 
 Abrir SQLite con `sqlite3.connect("data/processed/chicago_c2c.sqlite3")`. Consultar `maestro_propiedad_anio` (30 campos originales), `indicadores_propiedad_anio` (clave `Row_ID`), `indicadores_por_id` (clave `escenario, ID`) e `indicadores_id_ventana` (clave `escenario, desde, hasta, ID`). El manifiesto describe SHA de entrada y salida, versiones, esquema y denominadores; restaurar los tipos pandas indicados allí. Las selecciones son operativas para esta entrega y requieren ratificación del grupo. `Community Area` es declarada y las coordenadas no validan la ubicación. No se integran las métricas M1–M5 del PR #4.
+
+
+## Notebook 03: análisis P1–P10
+
+Primero ejecutar Notebook 02 con el CSV original; luego ejecutar `03_analisis_visualizacion.ipynb`. Por defecto, Notebook 03 lee `data/processed/c2c_final/`; para otra ubicación definir la variable de entorno `C2C_DIR` antes de iniciar el kernel. `REPORTS_DIR` permite cambiar dónde se escriben el resumen y las figuras. Notebook 03 verifica el SHA del SQLite contra el manifiesto y restaura los tipos declarados.
+
+En Colab ejecutar Notebook 02 y apuntar `C2C_DIR` a la carpeta que contiene `chicago_c2c.sqlite3` y `manifiesto_c2c.json`; descargar los resultados antes de finalizar la sesión. No se ha ejecutado este flujo en Colab. Las selecciones son operativas y no constituyen aprobación definitiva del grupo.
