@@ -91,7 +91,7 @@ Para la entrega de los insumos, consulta el [contrato de datos de la copia recib
 
 **In development — Exploration integrated, business questions complete**
 
-El estudio cuenta con exploración (Notebook 01), procesamiento no destructivo (Notebook 02) y análisis y visualización de las diez preguntas (Notebook 03). La documentación de las métricas adicionales se mantiene separada mientras concluye su integración. Los resultados se interpretan según su cobertura, sus criterios de selección y sus limitaciones; la preparación de la presentación continúa.
+El estudio cuenta con exploración (Notebook 01), procesamiento no destructivo (Notebook 02) y análisis y visualización de las diez preguntas (Notebook 03). Las cinco métricas adicionales se calculan por separado en el Notebook 02b a partir del CSV original y se documentan en docs/metricas_nuevas.md. Los resultados se interpretan según su cobertura, sus criterios de selección y sus limitaciones; la preparación de la presentación continúa.
 
 ## Team
 

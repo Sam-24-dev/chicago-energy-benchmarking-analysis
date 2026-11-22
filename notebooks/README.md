@@ -1,11 +1,12 @@
 # Notebooks
 
-Los notebooks 01, 02 y 03 constituyen la secuencia de análisis del proyecto.
+Los notebooks 01, 02 y 03 constituyen la secuencia de análisis; 02b calcula métricas adicionales a partir del CSV original.
 
 | Etapa | Propósito | Insumo y salida esperada |
 | --- | --- | --- |
 | `01_exploracion.ipynb` | Verificar esquema, cobertura anual, unidad propiedad-año, estados, distribuciones y faltantes. | Exportación original → diagnóstico y criterios para revisar. |
 | `02_limpieza_transformacion.ipynb` | Aplicar reglas acordadas y documentar variables derivadas, unidades y cobertura después de cada decisión. | Original y criterios documentados → datos procesados fuera de Git. |
+| `02b_metricas.ipynb` | Calcular cinco métricas adicionales con fuentes y condiciones específicas. | CSV original → métricas en memoria, identificadas por Row_ID; no se incorporan automáticamente a SQLite. |
 | `03_analisis_visualizacion.ipynb` | Responder las preguntas acordadas con resúmenes, comparaciones históricas, visualizaciones y comparación de áreas comunitarias declaradas. | Datos procesados → figuras, tablas agregadas y conclusiones. |
 
 La copia integrada de [la exploración del Grupo 3](01_exploracion.ipynb) conserva el orden y los cálculos de la versión exploratoria recibida. Las salidas se regeneran al ejecutar todas las celdas en orden; la copia destinada a Git no las guarda.
@@ -27,7 +28,7 @@ Para Colab, descargue el archivo versionado [02_limpieza_transformacion.ipynb](0
 
 ### Contrato para Notebook 03
 
-Abrir SQLite con `sqlite3.connect("data/processed/chicago_c2c.sqlite3")`. Consultar `maestro_propiedad_anio` (30 campos originales), `indicadores_propiedad_anio` (clave `Row_ID`), `indicadores_por_id` (clave `escenario, ID`) e `indicadores_id_ventana` (clave `escenario, desde, hasta, ID`). El manifiesto describe SHA de entrada y salida, versiones, esquema y denominadores; restaurar los tipos pandas indicados allí. Las selecciones son criterios operativos documentados del estudio; su alcance y sus limitaciones se explican en los notebooks. `Community Area` es declarada y las coordenadas no validan la ubicación. No se integran las métricas M1–M5 del PR #4.
+Abrir SQLite con `sqlite3.connect("data/processed/chicago_c2c.sqlite3")`. Consultar `maestro_propiedad_anio` (30 campos originales), `indicadores_propiedad_anio` (clave `Row_ID`), `indicadores_por_id` (clave `escenario, ID`) e `indicadores_id_ventana` (clave `escenario, desde, hasta, ID`). El manifiesto describe SHA de entrada y salida, versiones, esquema y denominadores; restaurar los tipos pandas indicados allí. Las selecciones son criterios operativos documentados del estudio; su alcance y sus limitaciones se explican en los notebooks. `Community Area` es declarada y las coordenadas no validan la ubicación. Las métricas M1–M5 de 02b se calculan por separado y no se integran en SQLite ni en Notebook 03.
 
 
 ## Notebook 03: análisis P1–P10

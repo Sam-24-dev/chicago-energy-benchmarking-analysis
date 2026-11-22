@@ -1,6 +1,6 @@
 # Nuevas métricas (features)
 
-Cinco métricas que no existen en el dataset original, definidas por el Grupo 3 el 2026-11-20. Se calculan en [`notebooks/02b_metricas.ipynb`](../notebooks/02b_metricas.ipynb) sobre el CSV original y antes de la limpieza. Cada métrica aplica solo los filtros que necesita y queda vacía (`NaN`) cuando no se puede calcular. Las cifras de cobertura usan como denominador los 28.329 registros originales y deberán recalcularse sobre los datos limpios.
+Cinco métricas que no existen en el dataset original, definidas por el Grupo 3 el 2026-11-20. Se calculan en [`notebooks/02b_metricas.ipynb`](../notebooks/02b_metricas.ipynb) a partir del CSV original mediante una copia numérica de trabajo. Cada métrica aplica solo los filtros que necesita y queda vacía (`NaN`) cuando no se puede calcular. Las cifras de cobertura usan como denominador los 28.329 registros originales y no implican que se hayan recalculado sobre el SQLite procesado.
 
 **Parámetros acordados por el grupo el 2026-11-21:** el mínimo de 20 registros por grupo de pares (M2) y la tolerancia de hasta 10 % inclusive en el cambio de superficie (M5). El acuerdo está registrado en la [bitácora metodológica](decisiones_metodologicas.md).
 
