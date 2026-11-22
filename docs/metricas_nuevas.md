@@ -2,7 +2,7 @@
 
 Cinco métricas que no existen en el dataset original, definidas por el Grupo 3 el 2026-11-20. Se calculan en [`notebooks/02b_metricas.ipynb`](../notebooks/02b_metricas.ipynb) sobre el CSV original y antes de la limpieza. Cada métrica aplica solo los filtros que necesita y queda vacía (`NaN`) cuando no se puede calcular. Las cifras de cobertura usan como denominador los 28.329 registros originales y deberán recalcularse sobre los datos limpios.
 
-**Parámetros pendientes de aprobación del grupo:** el mínimo de 20 registros por grupo de pares (M2) y la tolerancia de 10 % en el cambio de superficie (M5). Se registran como propuestas en la [bitácora metodológica](decisiones_metodologicas.md).
+**Parámetros acordados por el grupo el 2026-11-21:** el mínimo de 20 registros por grupo de pares (M2) y la tolerancia de hasta 10 % inclusive en el cambio de superficie (M5). El acuerdo está registrado en la [bitácora metodológica](decisiones_metodologicas.md).
 
 | # | Métrica | Columna | Unidad | Preguntas | Registros válidos |
 | --- | --- | --- | --- | --- | ---: |
@@ -46,7 +46,7 @@ En cada ficha se distingue lo que procede de la fuente citada de lo que es una *
 - **De la fuente:** los cortes de 50.000, 100.000, 200.000 y 500.000 pies² siguen las categorías de superficie de la Tabla C1 de CBECS 2018 (por ejemplo, "50,001 to 100,000").
 - **Adaptación del equipo:** las categorías de CBECS menores a 50.000 pies² se agrupan en una sola, porque el programa de Chicago cubre en general edificios de más de 50.000 pies².
 - **Filtros:** tipo conocido y distinto de `Not Available`; superficie y Site EUI > 0.
-- **Parámetro propuesto (pendiente):** solo se calcula en grupos con al menos 20 registros. Con ese mínimo quedan 19.134 registros en 159 grupos; 3.558 candidatos quedan sin percentil.
+- **Parámetro acordado (2026-11-21):** solo se calcula en grupos con al menos 20 registros. Con ese mínimo quedan 19.134 registros en 159 grupos; 3.558 candidatos quedan sin percentil.
 - **Para qué sirve:** detectar edificios atípicos frente a sus pares y comparar la priorización antes y después de normalizar por clima.
 - **Referencias:**
   - U.S. Environmental Protection Agency (2021): comparación por percentil frente a pares del mismo uso.
@@ -90,11 +90,12 @@ En cada ficha se distingue lo que procede de la fuente citada de lo que es una *
   | --- | --- | ---: |
   | 1 | Misma propiedad en años consecutivos, con Site EUI > 0 en ambos | 18.134 |
   | 2 | Además, superficie > 0 en ambos años | 17.794 |
-  | 3 | Además, cambio de superficie ≤ 10 % (**parámetro propuesto, pendiente**) | 15.856 |
+  | 3 | Además, cambio de superficie de hasta 10 % inclusive, en aumento o disminución (**parámetro acordado el 2026-11-21**) | 15.856 |
 
   El resultado final cubre 3.163 propiedades.
 - **De la fuente:** el informe de Chicago de 2021 compara las mismas propiedades en años consecutivos de reporte: "Approximately 2,300 properties that benchmarked and reported in 2019 and again benchmarked and reported in 2021 (three consecutive reporting years) [...] saw a reduction in energy use per sq. ft. by 6.5%" (City of Chicago, s. f., p. 11). El informe aclara que esa comparación toma en cuenta "changes in the property size".
 - **Adaptación del equipo:** el límite concreto de 10 % de cambio de superficie busca no confundir una ampliación o corrección del área con un cambio de consumo. No proviene de la fuente citada.
+- **Precisión decimal:** en punto flotante, `110 / 100 − 1` da `0.10000000000000009`, así que una comparación directa rechazaría un aumento exacto de 10 %. La variación relativa se redondea a 9 decimales antes de compararla con el límite. El notebook prueba cuatro casos frontera: aumento y disminución exactos de 10 % se aceptan; aumento y disminución apenas superiores a 10 % se rechazan. En los datos reales la corrección no cambia el resultado (15.856 pares).
 - **Distribución:** la mediana es −0,4 %, pero hay valores extremos (el máximo supera el 12.000 %). En el análisis conviene usar medianas e IQR y revisar esos casos en la limpieza.
 - **Para qué sirve:** seguir la evolución de las mismas propiedades y clasificar trayectorias de mejora o deterioro.
 - **Referencia:** City of Chicago (s. f.).
