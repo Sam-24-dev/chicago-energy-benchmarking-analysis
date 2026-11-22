@@ -17,3 +17,23 @@ La copia integrada de [la exploración del Grupo 3](01_exploracion.ipynb) conser
 - **Evidencia de Colab:** la revisión posterior de las salidas guardadas encontró nueve celdas de código con ejecuciones consecutivas, sin errores registrados y con resultados que coinciden con B1. El diagnóstico temporal registró 28.329 filas, 30 columnas, Python 3.13.18, pandas 2.2.3 y Matplotlib 3.10.0. Las salidas respaldan la ejecución y los resultados, pero no permiten comprobar de forma independiente el reinicio informado. La celda temporal no forma parte del notebook versionado.
 
 Cada notebook debe identificar al equipo responsable, el objetivo, los datos de entrada, las versiones probadas y las salidas esperadas. Las contribuciones individuales se pueden consultar en el historial y la revisión de Git, sin asignar autoría exclusiva al notebook compartido.
+
+
+## Notebook 02: procesamiento final C2C
+
+Ejecutar `02_limpieza_transformacion.ipynb` secuencialmente con el CSV auditado. El notebook comprueba su SHA-256, conserva las 28.329 filas y genera `data/processed/chicago_c2c.sqlite3` y `manifiesto_c2c.json`. Las salidas se ignoran en Git. No sobreescribe archivos existentes: para una nueva ejecución elegir otro directorio mediante la variable de entorno `C2C_OUTPUT_DIR` antes de arrancar el kernel.
+
+Para Colab, descargar la copia `data/processed/c2c_final/02_limpieza_transformacion_colab.ipynb`, subirla a Colab y cargar manualmente el CSV original. Ejecutar todas las celdas en orden; si el archivo no está en el directorio actual, cambiar `CSV_PATH` en la segunda celda a su ubicación. Las salidas quedan en el entorno temporal de Colab: descargarlas antes de que se reinicie. No se ha verificado una ejecución real en Colab para C2C.
+
+### Contrato para Notebook 03
+
+Abrir SQLite con `sqlite3.connect("data/processed/chicago_c2c.sqlite3")`. Consultar `maestro_propiedad_anio` (30 campos originales), `indicadores_propiedad_anio` (clave `Row_ID`), `indicadores_por_id` (clave `escenario, ID`) e `indicadores_id_ventana` (clave `escenario, desde, hasta, ID`). El manifiesto describe SHA de entrada y salida, versiones, esquema y denominadores; restaurar los tipos pandas indicados allí. Las selecciones son operativas para esta entrega y requieren ratificación del grupo. `Community Area` es declarada y las coordenadas no validan la ubicación. No se integran las métricas M1–M5 del PR #4.
+
+
+## Notebook 03: análisis P1–P10
+
+Primero ejecutar Notebook 02 con el CSV original; luego ejecutar `03_analisis_visualizacion.ipynb`. Por defecto, Notebook 03 busca primero `data/processed/` (salida predeterminada de Notebook 02) y después `data/processed/c2c_final/`; para otra ubicación definir la variable de entorno `C2C_DIR` antes de iniciar el kernel. `REPORTS_DIR` permite cambiar dónde se escriben el resumen y las figuras. Notebook 03 verifica el SHA del SQLite contra el manifiesto y restaura los tipos declarados.
+
+En Colab ejecutar Notebook 02 y apuntar `C2C_DIR` a la carpeta que contiene `chicago_c2c.sqlite3` y `manifiesto_c2c.json`; descargar los resultados antes de finalizar la sesión. No se ha ejecutado este flujo en Colab. Las selecciones son operativas y no constituyen aprobación definitiva del grupo.
+
+Notebook 03 incluye ampliaciones P8 y P10, gráficos facetados y pruebas C3 focalizadas. Sus decisiones operativas continúan pendientes de ratificación. El equipo informa que revisó el PDF oficial; Matías prepara las diapositivas y Luis corrige M5 en el PR #4.
