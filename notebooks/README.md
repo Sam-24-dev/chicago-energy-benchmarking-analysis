@@ -32,6 +32,8 @@ Abrir SQLite con `sqlite3.connect("data/processed/chicago_c2c.sqlite3")`. Consul
 
 ## Notebook 03: análisis P1–P10
 
-Primero ejecutar Notebook 02 con el CSV original; luego ejecutar `03_analisis_visualizacion.ipynb`. Por defecto, Notebook 03 lee `data/processed/c2c_final/`; para otra ubicación definir la variable de entorno `C2C_DIR` antes de iniciar el kernel. `REPORTS_DIR` permite cambiar dónde se escriben el resumen y las figuras. Notebook 03 verifica el SHA del SQLite contra el manifiesto y restaura los tipos declarados.
+Primero ejecutar Notebook 02 con el CSV original; luego ejecutar `03_analisis_visualizacion.ipynb`. Por defecto, Notebook 03 busca primero `data/processed/` (salida predeterminada de Notebook 02) y después `data/processed/c2c_final/`; para otra ubicación definir la variable de entorno `C2C_DIR` antes de iniciar el kernel. `REPORTS_DIR` permite cambiar dónde se escriben el resumen y las figuras. Notebook 03 verifica el SHA del SQLite contra el manifiesto y restaura los tipos declarados.
 
 En Colab ejecutar Notebook 02 y apuntar `C2C_DIR` a la carpeta que contiene `chicago_c2c.sqlite3` y `manifiesto_c2c.json`; descargar los resultados antes de finalizar la sesión. No se ha ejecutado este flujo en Colab. Las selecciones son operativas y no constituyen aprobación definitiva del grupo.
+
+Notebook 03 incluye ampliaciones P8 y P10, gráficos facetados y pruebas C3 focalizadas. Sus decisiones operativas continúan pendientes de ratificación. El equipo informa que revisó el PDF oficial; Matías prepara las diapositivas y Luis corrige M5 en el PR #4.

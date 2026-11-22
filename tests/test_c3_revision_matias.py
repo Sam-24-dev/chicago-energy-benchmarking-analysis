@@ -2,8 +2,11 @@
 
 import ast
 import json
+import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -17,6 +20,31 @@ def cells():
 
 
 class TestC3RevisionMatias(unittest.TestCase):
+    def test_data_path_defaults_to_notebook02_and_respects_override(self):
+        source = "".join(cells()[1]["source"])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            default = root / "data" / "processed"
+            custom = root / "custom"
+            fallback = default / "c2c_final"
+            for folder in (default, custom, fallback):
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "chicago_c2c.sqlite3").touch()
+                (folder / "manifiesto_c2c.json").touch()
+            old_cwd = Path.cwd()
+            try:
+                os.chdir(root)
+                with patch.dict(os.environ, {}, clear=True):
+                    env = {}
+                    exec(compile(source, "cell", "exec"), env)
+                    self.assertEqual(env["datos"], Path("data/processed"))
+                with patch.dict(os.environ, {"C2C_DIR": str(custom)}, clear=True):
+                    env = {}
+                    exec(compile(source, "cell", "exec"), env)
+                    self.assertEqual(env["datos"], custom)
+            finally:
+                os.chdir(old_cwd)
+
     def test_community_group_keeps_original_and_missing(self):
         source = "".join(cells()[2]["source"])
         module = ast.parse(source)
