@@ -17,9 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "b9f2e63c755691ff6b896e9fa1844a0c73ff8f8a40170fb38448be016c8fd60e"
+NOTEBOOK_LF_SHA = "63763f7ee4bd413bb488db25e7b2aafe709e20d05f281280f32fe0ab44023a84"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
 CELDAS_R5R = (21, 23, 25, 27)
+CELDAS_R5W = (29, 31)
 CLAVES = ["ID", "Data Year", "Row_ID"]
 Numero = int | float | None
 SerieAnual = dict[str, dict[int, Numero]]
@@ -35,7 +36,7 @@ def cargar_c2a() -> dict[str, Any]:
     cells = json.loads(raw)["cells"]
     env: dict[str, Any] = {}
     with redirect_stdout(io.StringIO()):
-        for i in (*CELDAS_C2A, *CELDAS_R5R):
+        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W):
             cell = cells[i - 1]
             if cell["cell_type"] != "code":
                 raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
@@ -583,7 +584,11 @@ class InvariantesCSVOriginal(unittest.TestCase):
             "P10_extremos": ("ID", 3_745, 2_133, [622, 396, 594, 0]),
             "P10_continuidad": ("ID", 3_803, 1_398, [727, 555, 1_123, 0]),
         }
-        self.assertEqual(set(resumen), set(esperados))
+        self.assertEqual(
+            set(resumen),
+            set(esperados)
+            | {"P1_contexto_r5w", "P5_pares_observados_r5w", "P5_contexto_r5w"},
+        )
         for nombre, (unidad, base, n, exclusivos) in esperados.items():
             with self.subTest(escenario=nombre):
                 self.assertEqual(
@@ -621,6 +626,67 @@ class InvariantesCSVOriginal(unittest.TestCase):
                     ),
                     candidatos,
                 )
+
+    def test_p1_p5_r5w_cobertura_alineacion_y_sensibilidad(self):
+        resumen, motivos, vistas = (
+            self.c2a[k] for k in ("resumen_r5r", "motivos_r5r", "vistas_r5r")
+        )
+        expected = {
+            "P1_contexto_r5w": (28_329, 22_692, [4254, 776, 607, 0, 0, 0, 0, 0, 0]),
+            "P5_pares_observados_r5w": (28_329, 21_759, [5459, 1111]),
+            "P5_contexto_r5w": (
+                28_329,
+                21_581,
+                [4254, 776, 607, 0, 0, 0, 0, 0, 0, 1111, 0, 0],
+            ),
+        }
+        for name, (base, eligible, reasons) in expected.items():
+            with self.subTest(escenario=name):
+                self.assertEqual(resumen[name]["base"], base)
+                self.assertEqual(resumen[name]["candidatos"], eligible)
+                self.assertEqual(motivos[name]["exclusivo"].tolist(), reasons)
+                self.assertEqual(sum(reasons) + eligible, base)
+                self.assertTrue(vistas[name].index.is_unique)
+        for name, values in (
+            ("P1_contexto_r5w", (20488, 19134, 18279)),
+            ("P5_contexto_r5w", (19408, 18183, 17367)),
+        ):
+            self.assertEqual(
+                tuple(int(vistas[name][f"minimo_{k}"].sum()) for k in (10, 20, 30)),
+                values,
+            )
+        pares = self.c2a["p5_pares_r5w"]
+        self.assertTrue(pares.index.is_unique)
+        self.assertEqual(len(pares), 21_759)
+        self.assertEqual(
+            list(pares.index),
+            list(
+                vistas["P5_pares_observados_r5w"].query("candidato_provisional").index
+            ),
+        )
+
+    def test_sensibilidad_r5w_no_descarta_grupos_pequenos(self):
+        pd = self.c2a["pd"]
+        area, eui, tipo, year, norm = (
+            self.c2a[k] for k in ("area", "eui", "tipo", "anio", "normalizada")
+        )
+        rows = pd.DataFrame(
+            {
+                area: [50000] * 9 + [50001] * 10,
+                tipo: ["Office"] * 19,
+                year: [2022] * 19,
+                eui: [1] * 18 + [999999],
+                norm: [2] * 19,
+            }
+        )
+        rows.index.name = "Row_ID"
+        mask = pd.Series([True] * 19, index=rows.index)
+        result = self.c2a["sensibilidad_pares_r5w"](rows, mask)
+        self.assertEqual(len(result), 19)
+        self.assertEqual(int(result["minimo_10"].sum()), 10)
+        self.assertEqual(int(result["minimo_20"].sum()), 0)
+        self.assertFalse(bool(result.loc[0, "minimo_10"]))
+        self.assertTrue(bool(result.loc[18, "minimo_10"]))
 
 
 if __name__ == "__main__":
