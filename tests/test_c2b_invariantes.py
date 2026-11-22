@@ -17,11 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "1c4b061cec469a7f787a65da565b040ff170c821f6c64c2aea07c01b7bc9c836"
+NOTEBOOK_LF_SHA = "a43c1b0ba551f05fd2c93e03187000d26d1574d0aa61bbb24deff6d7ef6e38f7"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
 CELDAS_R5R = (21, 23, 25, 27)
 CELDAS_R5W = (29, 31)
 CELDAS_R5AC = (33,)
+CELDAS_R5AI = (35, 37, 39, 41)
 CLAVES = ["ID", "Data Year", "Row_ID"]
 Numero = int | float | None
 SerieAnual = dict[str, dict[int, Numero]]
@@ -37,7 +38,7 @@ def cargar_c2a() -> dict[str, Any]:
     cells = json.loads(raw)["cells"]
     env: dict[str, Any] = {}
     with redirect_stdout(io.StringIO()):
-        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W, *CELDAS_R5AC):
+        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W, *CELDAS_R5AC, *CELDAS_R5AI):
             cell = cells[i - 1]
             if cell["cell_type"] != "code":
                 raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
@@ -589,7 +590,18 @@ class InvariantesCSVOriginal(unittest.TestCase):
             set(resumen),
             set(esperados)
             | {"P1_contexto_r5w", "P5_pares_observados_r5w", "P5_contexto_r5w"}
-            | {"P6.3_contexto_r5ac", "P6.6_contexto_r5ac", "P6.9_contexto_r5ac"},
+            | {"P6.3_contexto_r5ac", "P6.6_contexto_r5ac", "P6.9_contexto_r5ac"}
+            | {
+                "P2.1_r5ai",
+                "P2.3_r5ai",
+                "P3.1_r5ai",
+                "P3.2_r5ai",
+                "P3.6_r5ai",
+                "P8.1_r5ai",
+                "P8.4_r5ai",
+                "P9.1_r5ai",
+                "P9.3_r5ai",
+            },
         )
         for nombre, (unidad, base, n, exclusivos) in esperados.items():
             with self.subTest(escenario=nombre):
@@ -804,6 +816,225 @@ class InvariantesCSVOriginal(unittest.TestCase):
         self.assertNotIn("validada", " ".join(estados.tolist()))
         self.assertEqual(tabla.loc[:1, "Community Area"].tolist(), ["LOOP", "Loop"])
         pd.testing.assert_frame_equal(tabla, before)
+
+    def test_r5ai_registro_mixto_unidades_indices_y_particiones(self):
+        env = self.c2a
+        resumen, vistas, motivos = (
+            env[k] for k in ("resumen_r5r", "vistas_r5r", "motivos_r5r")
+        )
+        self.assertEqual(
+            Counter(v["unidad"] for v in resumen.values()),
+            {"propiedad-año": 19, "ID × ventana": 2, "ID": 4},
+        )
+        self.assertEqual(len(resumen), 25)
+        row_index = env["datos"].set_index("Row_ID").index
+        estructura = env["estructura"]
+        pd = env["pd"]
+        ventanas = env["p4_ventanas_r5r"]
+        piezas = [
+            estructura.loc[estructura[list(w)].any(axis=1), w[0]] for w in ventanas
+        ]
+        par_index = pd.concat(
+            piezas, keys=ventanas, names=["desde", "hasta", "ID"]
+        ).index
+        for nombre, r in resumen.items():
+            with self.subTest(escenario=nombre):
+                v = vistas[nombre]
+                self.assertTrue(v.index.is_unique)
+                self.assertEqual(len(v), r["base"])
+                self.assertEqual(r["candidatos"] + r["no_candidatos"], r["base"])
+                self.assertEqual(
+                    int(motivos[nombre]["exclusivo"].sum()), r["no_candidatos"]
+                )
+                self.assertTrue(
+                    v["motivo_exclusivo"].isna().equals(v["candidato_provisional"])
+                )
+                if r["unidad"] == "propiedad-año":
+                    self.assertEqual(r["base"], 28_329)
+                    self.assertTrue(v.index.equals(row_index))
+                elif r["unidad"] == "ID × ventana":
+                    self.assertEqual(r["base"], 28_686)
+                    self.assertTrue(v.index.equals(par_index))
+                elif nombre.startswith("P4_panel"):
+                    self.assertEqual(r["base"], 3_852)
+                    self.assertTrue(v.index.equals(estructura.index))
+                else:
+                    periodos = (
+                        env["p10_extremos"]
+                        if nombre == "P10_extremos"
+                        else env["p10_seis_anios"]
+                    )
+                    indice = estructura.index[estructura[periodos].any(axis=1)]
+                    self.assertTrue(v.index.equals(indice))
+        for registro in (
+            "p9_resumen_id_r5ai",
+            "p9_vistas_id_r5ai",
+            "p9_motivos_id_r5ai",
+        ):
+            self.assertEqual(set(env[registro]), {"P9.4_r5ai", "P9.6_r5ai"})
+        self.assertTrue(set(env["p9_resumen_id_r5ai"]).isdisjoint(resumen))
+        for nombre, n in (("P9.4_r5ai", 3241), ("P9.6_r5ai", 3183)):
+            with self.subTest(escenario=nombre):
+                r = env["p9_resumen_id_r5ai"][nombre]
+                v = env["p9_vistas_id_r5ai"][nombre]
+                self.assertEqual(
+                    r,
+                    {
+                        "unidad": "ID",
+                        "base": 3852,
+                        "candidatos": n,
+                        "no_candidatos": 3852 - n,
+                    },
+                )
+                self.assertTrue(v.index.equals(estructura.index))
+                self.assertTrue(v.index.is_unique)
+                self.assertEqual(
+                    int(env["p9_motivos_id_r5ai"][nombre]["exclusivo"].sum()), 3852 - n
+                )
+                self.assertTrue(
+                    v["motivo_exclusivo"].isna().equals(v["candidato_provisional"])
+                )
+                desglose = env["p9_desglose_id_r5ai"][nombre]
+                self.assertTrue(desglose["base_ID"].eq(3852).all())
+                self.assertTrue(
+                    (desglose["candidatos_con_fila"] + desglose["candidatos_sin_fila"])
+                    .eq(n)
+                    .all()
+                )
+
+    def test_r5ai_coberturas_y_diagnostico_p2(self):
+        env = self.c2a
+        r = env["resumen_r5r"]
+        esperados = {
+            "P2.1_r5ai": 28329,
+            "P2.3_r5ai": 21710,
+            "P3.1_r5ai": 19637,
+            "P3.2_r5ai": 19500,
+            "P3.6_r5ai": 18595,
+            "P8.1_r5ai": 23297,
+            "P8.4_r5ai": 21703,
+            "P9.1_r5ai": 21714,
+            "P9.3_r5ai": 21533,
+        }
+        for nombre, n in esperados.items():
+            with self.subTest(escenario=nombre):
+                self.assertEqual(r[nombre]["candidatos"], n)
+                self.assertEqual(r[nombre]["base"], 28329)
+        t = env["p2_completitud_r5ai"]
+        self.assertTrue(t.groupby("campo")["base"].sum().eq(28329).all())
+        self.assertTrue((t["presentes"] + t["ausentes"]).equals(t["base"]))
+        antes = t[env["anio"]].lt(2018)
+        self.assertTrue(
+            t.loc[
+                antes & t["campo"].isin(env["campos_2018"]), "antes_introduccion_2018"
+            ].all()
+        )
+        self.assertFalse(t.loc[~antes, "antes_introduccion_2018"].any())
+        exencion = env["datos"].loc[
+            env["datos"][env["anio"]].eq(2023), "Exempt From Chicago Energy Rating"
+        ]
+        self.assertEqual(
+            (int(exencion.isna().sum()), int(exencion.eq("true").sum())), (3085, 353)
+        )
+        self.assertTrue(env["p9_estado_anual_r5ai"].sum(axis=1).eq(3852).all())
+
+    def test_r5ai_sintetico_faltantes_ceros_limites_y_temporalidad(self):
+        env = self.c2a
+        pd = env["pd"]
+        tipo, area, eui, ghg, score, construccion, anio = (
+            env[k]
+            for k in ("tipo", "area", "eui", "ghg", "score", "construccion", "anio")
+        )
+        tabla = pd.DataFrame(
+            {
+                tipo: pd.array(
+                    [
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Office",
+                        "Not Available",
+                        "Office",
+                        "Office",
+                        "Office",
+                    ],
+                    dtype="string",
+                ),
+                area: pd.array(
+                    [10, 10, 10, 10, 10, 0, 10, 10, 10, 10], dtype="Float64"
+                ),
+                score: pd.array(
+                    [1, 100, 0, 101, None, 50, 50, 50, 50, 50], dtype="Int64"
+                ),
+                eui: pd.array([0, 1, 1, 1, 1, 1, 1, -1, 1, 1], dtype="Float64"),
+                ghg: pd.array([0, 1, 1, 1, 1, 1, 1, 1, None, -1], dtype="Float64"),
+                construccion: pd.array(
+                    [2017, 2018, 2018, 2018, 2018, 2018, 2018, 2018, 0, 2024],
+                    dtype="Int64",
+                ),
+                anio: pd.array(
+                    [2017, 2018, 2018, 2018, 2018, 2018, 2018, 2018, 2023, 2023],
+                    dtype="Int64",
+                ),
+            }
+        )
+        original = tabla.copy(deep=True)
+        f = env["condiciones_fila_r5ai"]
+        m, reasons = f(tabla, [score, eui], no_negativos=[eui], validar_score=True)
+        self.assertEqual(
+            m.tolist(), [True, True, False, False, False, True, True, False, True, True]
+        )
+        self.assertTrue(bool(reasons["score menor a 1"].iloc[2]))
+        self.assertTrue(bool(reasons["score mayor a 100"].iloc[3]))
+        self.assertTrue(bool(reasons[f"falta {score}"].iloc[4]))
+        m, reasons = f(
+            tabla, [tipo, area, eui, ghg], positivos=[area], no_negativos=[eui, ghg]
+        )
+        self.assertTrue(bool(m.iloc[0]))
+        for i in (5, 6, 7, 8, 9):
+            self.assertFalse(bool(m.iloc[i]))
+        self.assertTrue(bool(reasons[f"falta {ghg}"].iloc[8]))
+        self.assertTrue(bool(reasons[f"{ghg} negativo"].iloc[9]))
+        m, reasons = f(tabla, [construccion, anio], validar_construccion=True)
+        self.assertTrue(bool(m.iloc[0]) and bool(m.iloc[1]))
+        self.assertFalse(bool(m.iloc[8]) or bool(m.iloc[9]))
+        self.assertTrue(bool(reasons["año constructivo no positivo"].iloc[8]))
+        self.assertTrue(bool(reasons["año constructivo posterior al reporte"].iloc[9]))
+        matriz = pd.DataFrame(
+            {
+                2017: [True, True, False],
+                2018: [True, False, False],
+                2020: [False, True, True],
+            }
+        )
+        self.assertEqual(
+            env["algun_par_consecutivo_r5ai"](matriz).tolist(), [True, False, False]
+        )
+        pd.testing.assert_frame_equal(tabla, original)
+
+    def test_r5ai_p9_dos_anios_y_pares_positivos_sinteticos(self):
+        pd = self.c2a["pd"]
+        valores = pd.DataFrame(
+            {
+                2017: pd.array([1, 1, 0, 1, None, -1], dtype="Float64"),
+                2018: pd.array([1, None, 0, None, 3, 1], dtype="Float64"),
+                2020: pd.array([None, 3, None, 2, None, 2], dtype="Float64"),
+            }
+        )
+        dos_no_negativos = valores.ge(0).fillna(False).sum(axis=1).ge(2)
+        par_positivo = self.c2a["algun_par_consecutivo_r5ai"](
+            valores.gt(0).fillna(False)
+        )
+        self.assertEqual(
+            dos_no_negativos.tolist(), [True, True, True, True, False, True]
+        )
+        self.assertEqual(
+            par_positivo.tolist(), [True, False, False, False, False, False]
+        )
+        self.assertTrue(pd.isna(valores.loc[1, 2018]))
+        self.assertEqual(valores.loc[2, 2017], 0)
 
 
 if __name__ == "__main__":
