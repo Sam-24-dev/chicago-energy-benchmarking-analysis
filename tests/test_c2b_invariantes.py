@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "a43c1b0ba551f05fd2c93e03187000d26d1574d0aa61bbb24deff6d7ef6e38f7"
+NOTEBOOK_LF_SHA = "9f6a6db06f4010ac7dd38b2cb5d28fc578a02463079e2ddd6d8f8183b1008a32"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
 CELDAS_R5R = (21, 23, 25, 27)
 CELDAS_R5W = (29, 31)
@@ -38,7 +38,14 @@ def cargar_c2a() -> dict[str, Any]:
     cells = json.loads(raw)["cells"]
     env: dict[str, Any] = {}
     with redirect_stdout(io.StringIO()):
-        for i in (*CELDAS_C2A, *CELDAS_R5R, *CELDAS_R5W, *CELDAS_R5AC, *CELDAS_R5AI):
+        for i in (
+            *CELDAS_C2A,
+            *CELDAS_R5R,
+            *CELDAS_R5W,
+            *CELDAS_R5AC,
+            *CELDAS_R5AI,
+            43,
+        ):
             cell = cells[i - 1]
             if cell["cell_type"] != "code":
                 raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
@@ -1035,6 +1042,34 @@ class InvariantesCSVOriginal(unittest.TestCase):
         )
         self.assertTrue(pd.isna(valores.loc[1, 2018]))
         self.assertEqual(valores.loc[2, 2017], 0)
+
+    def test_c2c_persistencia_y_no_sobrescritura(self):
+        import tempfile
+        from pathlib import Path
+
+        e = self.c2a
+        tablas, escenarios = e["preparar_tablas_c2c"](
+            e["datos"],
+            e["original"],
+            e["vistas_r5r"],
+            e["resumen_r5r"],
+            e["p9_vistas_id_r5ai"],
+            e["p9_resumen_id_r5ai"],
+        )
+        self.assertEqual(tablas["maestro_propiedad_anio"].shape, (28329, 30))
+        self.assertEqual(len(escenarios), 27)
+        with tempfile.TemporaryDirectory() as tmp:
+            db, manifest, info = e["guardar_c2c"](
+                Path(tmp), tablas, escenarios, CSV_SHA, 197703
+            )
+            self.assertTrue(db.is_file() and manifest.is_file())
+            self.assertEqual(
+                info["salidas"][db.name]["sha256"], sha256(db.read_bytes()).hexdigest()
+            )
+            before = sha256(db.read_bytes()).hexdigest()
+            with self.assertRaises(FileExistsError):
+                e["guardar_c2c"](Path(tmp), tablas, escenarios, CSV_SHA, 197703)
+            self.assertEqual(sha256(db.read_bytes()).hexdigest(), before)
 
 
 if __name__ == "__main__":
