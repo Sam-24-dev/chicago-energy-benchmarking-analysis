@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data/raw/Chicago_Energy_Benchmarking_20261119.csv"
 NOTEBOOK = ROOT / "notebooks/02_limpieza_transformacion.ipynb"
 CSV_SHA = "29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4"
-NOTEBOOK_LF_SHA = "0aa4854f3fbcbd190aaa17e7e57cc80879124199429c1e96c2f8fef46d565e07"
+NOTEBOOK_LF_SHA = "b9f2e63c755691ff6b896e9fa1844a0c73ff8f8a40170fb38448be016c8fd60e"
 CELDAS_C2A = (2, 4, 6, 8, 10, 14, 16, 18)
+CELDAS_R5R = (21, 23, 25, 27)
 CLAVES = ["ID", "Data Year", "Row_ID"]
 Numero = int | float | None
 SerieAnual = dict[str, dict[int, Numero]]
@@ -34,7 +35,7 @@ def cargar_c2a() -> dict[str, Any]:
     cells = json.loads(raw)["cells"]
     env: dict[str, Any] = {}
     with redirect_stdout(io.StringIO()):
-        for i in CELDAS_C2A:
+        for i in (*CELDAS_C2A, *CELDAS_R5R):
             cell = cells[i - 1]
             if cell["cell_type"] != "code":
                 raise AssertionError(f"Se esperaba código de C2A en la celda {i}")
@@ -550,6 +551,76 @@ class InvariantesCSVOriginal(unittest.TestCase):
         self.assertEqual(
             int((self.c2a["universo_completo"] & marcas["Marcadas"]).sum()), 6_634
         )
+
+    def test_piloto_r5r_conserva_unidades_y_reconcilia_motivos(self):
+        resumen, motivos, vistas = (
+            self.c2a[k] for k in ("resumen_r5r", "motivos_r5r", "vistas_r5r")
+        )
+        esperados = {
+            "P4_cortes": ("propiedad-año", 28_329, 22_870, [5_459, 0, 0]),
+            "P4_pares": ("ID × ventana", 28_686, 18_134, [4_395, 6_157, 0, 0]),
+            "P4_panel": ("ID", 3_852, 140, [3_644, 68, 0, 0]),
+            "P4_cortes_sensibilidad": (
+                "propiedad-año",
+                28_329,
+                22_865,
+                [5_459, 0, 0, 5],
+            ),
+            "P4_pares_sensibilidad": (
+                "ID × ventana",
+                28_686,
+                18_129,
+                [4_395, 6_157, 0, 0, 5],
+            ),
+            "P4_panel_sensibilidad": ("ID", 3_852, 140, [3_644, 68, 0, 0, 0]),
+            "P7_dos_fuentes": ("propiedad-año", 28_329, 21_372, [5_316, 1_529, 1, 111]),
+            "P7_uso_gei": (
+                "propiedad-año",
+                28_329,
+                20_271,
+                [5_316, 1_529, 1, 111, 176, 925, 0],
+            ),
+            "P10_extremos": ("ID", 3_745, 2_133, [622, 396, 594, 0]),
+            "P10_continuidad": ("ID", 3_803, 1_398, [727, 555, 1_123, 0]),
+        }
+        self.assertEqual(set(resumen), set(esperados))
+        for nombre, (unidad, base, n, exclusivos) in esperados.items():
+            with self.subTest(escenario=nombre):
+                self.assertEqual(
+                    resumen[nombre],
+                    {
+                        "unidad": unidad,
+                        "base": base,
+                        "candidatos": n,
+                        "no_candidatos": base - n,
+                    },
+                )
+                self.assertEqual(motivos[nombre]["exclusivo"].tolist(), exclusivos)
+                vista = vistas[nombre]
+                self.assertTrue(vista.index.is_unique)
+                self.assertEqual(len(vista), base)
+                self.assertEqual(int(vista["candidato_provisional"].sum()), n)
+                self.assertTrue(
+                    vista["motivo_exclusivo"]
+                    .isna()
+                    .equals(vista["candidato_provisional"])
+                )
+        ids = self.c2a["p4_ids_r5r"]["ID candidatos únicos"]
+        self.assertEqual(
+            (ids["P4_cortes"], ids["P4_pares"], ids["P4_panel"]), (3467, 3196, 140)
+        )
+        for nombre, (_, _, candidatos, _) in esperados.items():
+            if nombre.startswith("P10"):
+                vista = vistas[nombre]
+                self.assertEqual(
+                    int(
+                        (
+                            vista["candidato_provisional"]
+                            & vista["exencion_2023"].eq("desconocida")
+                        ).sum()
+                    ),
+                    candidatos,
+                )
 
 
 if __name__ == "__main__":
