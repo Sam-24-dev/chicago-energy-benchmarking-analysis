@@ -117,7 +117,7 @@ The original and processed datasets are excluded from Git. The guides distinguis
 
 ## Team and Contributions
 
-This is a collaborative project. The role descriptions below are **proposed and await confirmation by the team**; they do not imply exclusive authorship.
+This is a collaborative project. The roles below reflect the team's confirmed contributions and do not imply exclusive authorship.
 
 - **Samir Leonardo Caizapasto Hernández** — project coordination, reproducible adaptation, processing, validation, documentation and integration.
 - **Kevin Matías Morocho Sani** — exploratory data analysis and review of statistical analysis and visualizations.
@@ -137,5 +137,5 @@ Git history and pull requests preserve the development record.
 
 - **Data:** City of Chicago, [Chicago Energy Benchmarking](https://data.cityofchicago.org/d/xq83-jr8c); [official metadata](https://data.cityofchicago.org/api/views/xq83-jr8c).
 - **Methods:** [business questions](docs/preguntas_de_negocio.md), [methodological decisions](docs/decisiones_metodologicas.md) and [metric references](docs/metricas_nuevas.md).
-- **Data terms:** consult the City's [Data Portal terms](https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html) before redistributing data or derivatives. No code license is specified in this repository.
+- **Data terms:** consult the City's [Data Portal terms](https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html) before redistributing data or derivatives. The team's original code is available under the [MIT License](LICENSE). The Chicago dataset and third-party materials retain their own applicable terms.
 - **Academic context:** collaborative project developed for Introduction to Data Science at Escuela Superior Politécnica del Litoral (ESPOL), Ecuador.
