@@ -133,6 +133,12 @@ Git history and pull requests preserve the development record.
 - Community-area labels are text-grouped, not geographically validated. Statistical associations are not causal effects.
 - Site EUI is an intensity, not absolute energy consumption; total emissions differ from emissions intensity.
 
+## City of Chicago data notice
+
+The following notice is reproduced from the [City of Chicago Data Terms of Use](https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html). The City dataset and its terms are separate from the MIT license for team-authored code.
+
+> This site provides applications using data that has been modified for use from its original source, www.cityofchicago.org, the official website of the City of Chicago. The City of Chicago makes no claims as to the content, accuracy, timeliness, or completeness of any of the data provided at this site. The data provided at this site is subject to change at any time. It is understood that the data provided at this site is being used at one’s own risk.
+
 ## References, Data Attribution and Academic Context
 
 - **Data:** City of Chicago, [Chicago Energy Benchmarking](https://data.cityofchicago.org/d/xq83-jr8c); [official metadata](https://data.cityofchicago.org/api/views/xq83-jr8c).
