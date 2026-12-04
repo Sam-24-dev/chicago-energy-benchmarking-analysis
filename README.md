@@ -1,111 +1,141 @@
-# Chicago Energy Benchmarking
+<p align="center">
+  <img src="docs/assets/portfolio-header.png" alt="Chicago Building Energy Benchmarking: energy performance, data quality, and sustainability analytics. Decorative city illustration with the project scope." width="100%">
+</p>
 
-*Building Energy Performance & Sustainability Analysis*
+# Chicago Building Energy Benchmarking
 
-Proyecto de ciencia de datos del Grupo 3 de ESPOL. Estudia las diferencias de desempeño energético entre propiedades comparables de Chicago, su evolución anual y la influencia de la calidad de los reportes en las comparaciones.
+**Energy Performance · Data Quality · Sustainability Analytics**
 
-## Project Overview
+A collaborative, reproducible data analytics project investigating building energy performance, greenhouse gas emissions, and reporting quality using official City of Chicago data from 2014 to 2023.
 
-Chicago reúne reportes anuales de energía, emisiones y características de propiedades cubiertas por su programa de benchmarking. Comparar propiedades con usos y superficies similares puede dar a gestores de edificios y analistas de sostenibilidad una referencia para decidir dónde revisar los reportes o solicitar una evaluación energética más detallada.
+<kbd>Python</kbd> <kbd>pandas</kbd> <kbd>NumPy</kbd> <kbd>SciPy</kbd> <kbd>Matplotlib</kbd> <kbd>SQLite</kbd> <kbd>Jupyter</kbd>
 
-## Business Problem
+> **Scope:** an academic, collaborative analysis of reporting properties and campuses, not a production system or a representative sample of all Chicago buildings.
 
-¿Cómo distinguir una propiedad que amerita revisión de una diferencia explicable por el uso, la superficie, el año o la cobertura del reporte? El estudio compara la intensidad energética y de emisiones entre pares y cuantifica la cobertura disponible para cada análisis.
+## Key Findings
 
-Los registros cubren propiedades sujetas al programa municipal y la cobertura cambió durante su implementación. Consumo elevado, por sí solo, no demuestra ineficiencia. Los análisis son descriptivos y el diseño no permite atribuir causas ni estimar ahorros por una intervención. Véase [Problema y objetivos](docs/problema_y_objetivos.md).
+- **536 peer-group IQR alerts:** 536 / 19,134 comparable property-year records (2.8%) exceed their group's upper IQR threshold. An alert is not proof of error or inefficiency.
+- **23.26% missing:** 197,703 / 849,870 original cells. Missingness is not a global noise rate; some fields were introduced later or are not applicable.
+- **Annual median Site EUI: 88.0 to 72.3 kBtu/ft²:** approximately 17.8% lower across the rounded 2014 and 2023 cross-section medians. Changing coverage means this is not a measured decline for the same properties.
+- **ENERGY STAR and Site EUI:** Spearman ρ = −0.676 for 18,595 property-year records meeting joint P3 criteria; association does not establish causality.
+- **Emissions concentration:** 990 / 2,572 evaluated 2023 property-year records (38.5%) accounted for approximately 80% of reported emissions under the ABC group A definition, which includes the record crossing the threshold.
 
-## Dataset
+Definitions, full denominators and caveats are in the [P1–P10 results](reports/resultados_P1_P10.md).
 
-| Atributo | Alcance auditado |
-| --- | --- |
-| Organización productora | City of Chicago |
-| Fuente oficial | [Chicago Energy Benchmarking · xq83-jr8c](https://data.cityofchicago.org/d/xq83-jr8c) |
-| Período y frecuencia | 2014–2023, anual por año de referencia |
-| Dimensiones | 28.329 filas y 30 columnas originales |
-| Unidad de observación | Una propiedad o campus por año de referencia, con su estado de reporte |
-| Variables categóricas | Uso principal, estado del reporte y área comunitaria |
-| Variables continuas | Superficie, consumos, intensidad de uso energético y emisiones |
-| Variables temporales | Año de referencia y año de construcción o renovación integral |
-| Variables espaciales | Latitud, longitud, ubicación y área comunitaria |
-| Calidad preliminar | ≈23,26 % de celdas faltantes sobre las 30 columnas originales. Entre las posibles causas están exenciones, campos no aplicables o incorporados en años posteriores y reportes de cobertura incompleta. |
+## Business Problem and Dataset
 
-La [auditoría de la fuente y la exploración](docs/auditoria_fuente_y_exploracion.md) confirmó estas dimensiones y ausencias en la copia local. Véase el [diccionario de datos](docs/diccionario_datos.md).
+How can analysts compare energy performance while accounting for differences in use, floor area, reporting year and data coverage? This project examines peer groups, reporting quality, energy intensity, emissions and longitudinal patterns across ten business questions.
 
-## Research Objectives
+The [City of Chicago's Energy Benchmarking dataset](https://data.cityofchicago.org/d/xq83-jr8c) contains self-reported records for covered properties. The audited snapshot spans 2014–2023, with **28,329 rows and 30 original columns**. A property-year is one property or campus in one reporting year. Site Energy Use Intensity (Site EUI) is site energy use per unit floor area, reported in kBtu/ft².
 
-**Objetivo general.** Describir diferencias de intensidad energética y de emisiones dentro de grupos de propiedades comparables, junto con la cobertura que respalda cada estimación.
+## Analytical Pipeline
 
-**Objetivos específicos**
+```text
+Official CSV --> 01 Exploration --> 02 Processing --> SQLite + manifest --> 03 P1–P10 analysis
+     |
+     +---------> 02b Additional metrics M1–M5 (separate)
+```
 
-- Definir grupos por uso principal, superficie y año, con criterios explícitos de comparabilidad.
-- Describir trayectorias anuales y contrastar los agregados con un panel de propiedades comparables en el tiempo.
-- Describir los indicadores por área comunitaria declarada y considerar la cobertura y las limitaciones geográficas.
-- Medir el efecto de las reglas de inclusión y de los faltantes sobre los resultados descriptivos.
+Notebook **02b reads the original CSV independently**. Its M1–M5 metrics are not automatically written to the Notebook 02 SQLite database or used in Notebook 03. See the [notebook guide](notebooks/README.md) and [data contract](docs/contrato_datos.md).
 
-Las [diez preguntas de negocio](docs/preguntas_de_negocio.md) del grupo, con sus técnicas previstas, están completas en el documento colaborativo y se reproducen en el repositorio.
+## Data Quality and Preprocessing
 
-## Analytical Approach
+Notebook 02 parses numeric fields, preserves missing values and valid zeros, retains the 28,329 rows and 30 original variables in the master dataset, and records question-specific eligibility indicators. R1–R3 are **diagnostic alerts**, not automatic global exclusions. Community-area text may be normalized for grouping while original labels are retained; this does not validate coordinates or boundaries.
 
-**Flujo del estudio** · Adquisición → Notebook 01: exploración y calidad → Notebook 02: limpieza y transformación → Notebook 02b: cinco métricas adicionales → Notebook 03: análisis y visualización de P1–P10.
+The study separates missing values, flagged rows, question-specific ineligibility and a narrower rule-based measure of unusable values. See [quality and noise methodology](docs/cierre_calidad_ruido_c2c.md) and the [data dictionary](docs/diccionario_datos.md).
 
-El estudio verifica el esquema y la unidad propiedad-año, documenta faltantes y alertas, y presenta métricas derivadas con referencias técnicas. Las comparaciones indican muestras y cobertura. Las áreas comunitarias corresponden a etiquetas declaradas: su normalización textual no valida ubicaciones y no se presenta cartografía validada.
+## Feature Engineering
+
+Notebook 02b implements five literature-informed features, each with its own eligibility criteria:
+
+1. **M1:** building age based on the reported construction or major-renovation year.
+2. **M2:** Site EUI percentile within year, property type and floor-area peer groups.
+3. **M3:** electricity share of the observed electricity-plus-gas basket, not total energy.
+4. **M4:** carbon intensity per unit of site energy, distinct from emissions per unit floor area.
+5. **M5:** consecutive-year Site EUI change for comparable positive-area properties, with up to 10% area change inclusive.
+
+Formulas, units, coverage and references are documented in [M1–M5](docs/metricas_nuevas.md). These metrics differ from Notebook 02 eligibility indicators.
+
+## Selected Visualizations
+
+Original chart labels are in Spanish. The P1 complementary chart is generated by a separate script; the other selected figures are generated by Notebook 03. See the [results report](reports/resultados_P1_P10.md) for sample definitions and interpretation.
+
+**P1 — Ten largest absolute peer-group excesses**
+
+[![The ten records with the greatest absolute excess over their group's upper IQR limit; bars show Site EUI divided by that limit.](reports/figures/p1_iqr_factor.png)](reports/figures/p1_iqr_factor.png)
+
+The bars show ratios, but the ten records are selected by **absolute excess**, not by ratio. The chart complements rather than replaces the original P1 histogram. The group-year comparison produced **536 alerts among 19,134 comparable property-years**; an alert is not a confirmed error. [Regeneration details](docs/p1_complementary_figure.md).
+
+**P3 — ENERGY STAR and Site EUI**
+
+[![Scatterplot of ENERGY STAR Score and Site EUI, with the vertical axis visually capped at the 99th percentile.](reports/figures/p3.png)](reports/figures/p3.png)
+
+Joint sample: **18,595 property-years**. The visual is capped at the 99th percentile; the correlation is descriptive.
+
+**P4 — Annual comparisons and fixed panel**
+
+[![Annual median Site EUI by year for annual cross-sections and a fixed property panel.](reports/figures/p4.png)](reports/figures/p4.png)
+
+The annual cross-sections and **140-property** fixed panel represent different populations.
+
+**P9 — Emissions concentration in 2023**
+
+[![Cumulative fraction of reported greenhouse gas emissions versus cumulative fraction of evaluated buildings in 2023.](reports/figures/p9.png)](reports/figures/p9.png)
+
+The dashed line marks 80% of reported emissions; group A includes the property or campus that crosses the threshold. The analysis covers **2,572 evaluated 2023 records**.
 
 ## Repository Structure
 
-| Ruta | Contenido |
-| --- | --- |
-| `README.md` | Alcance, estado y guía de inicio. |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Flujo de trabajo con Colab, ramas, commits y revisión. |
-| [`requirements.txt`](requirements.txt) | Dependencias iniciales de Python. |
-| [`.gitignore`](.gitignore) | Exclusiones para datos, entornos, credenciales y temporales. |
-| [`data/`](data/) | Guía de adquisición y uso de datos en almacenamiento autorizado. |
-| [`notebooks/`](notebooks/) | Notebooks del estudio y orden de ejecución. |
-| [`docs/`](docs/) | Problema, preguntas, diccionario y bitácora metodológica. |
-| [`reports/figures/`](reports/figures/) | Figuras y tablas agregadas del análisis. |
-| [`presentation/`](presentation/) | Pauta para preparar la presentación académica. |
+```text
+notebooks/       01 exploration, 02 processing, 02b metrics, 03 analysis
+docs/            Data dictionary, methodology, quality and data contract
+reports/         P1–P10 results and existing figures
+tests/           Data-integrity and analytical checks
+scripts/         Complementary figure regeneration
+data/README.md   Data acquisition and handling guidance
+```
 
-## Getting Started
+Skills demonstrated include data quality assessment, pandas transformations, SQLite data contracts, statistical analysis, visualization and collaborative version control. The notebooks and detailed documentation are in Spanish.
 
-1. Con acceso al repositorio, clona con Git autenticado si trabajas localmente.
+## Reproducibility and Getting Started
+
+1. Obtain an authorized copy of the audited CSV snapshot and place it at `data/raw/Chicago_Energy_Benchmarking_20261119.csv`, or configure `CSV_PATH` as documented. Its SHA-256 is:
+   `29ae8388a20c6a3b6e1b3159801756392a87b53c377b4c253a1c1b0af0523fe4`. A new export from the portal is **not guaranteed** to match this snapshot.
+2. Create an isolated Python 3.14 environment and install the verified direct runtime and notebook-execution dependencies:
 
    ```bash
-   git clone https://github.com/Sam-24-dev/chicago-energy-benchmarking-analysis.git
-   cd chicago-energy-benchmarking-analysis
    python -m venv .venv
+   # Activate .venv for your platform, then:
+   python -m pip install -r requirements-dev.txt
    ```
 
-2. Activa el entorno virtual con `source .venv/bin/activate` en macOS o Linux, o `.venv\Scripts\Activate.ps1` en PowerShell. Instala las dependencias con `python -m pip install -r requirements.txt`. En Colab, comprueba las versiones de pandas y NumPy del runtime y utiliza el archivo de dependencias si hace falta instalarlas.
-3. Exporta el CSV desde el portal oficial y sigue la [guía de datos](data/README.md) para conservar el original y configurar las rutas locales o de Drive.
-4. Abre [Google Colab](https://colab.research.google.com/), elige **Archivo → Abrir cuaderno → GitHub** y usa una cuenta con acceso al repositorio privado. También puedes descargar desde GitHub la copia autorizada y abrirla con **Subir** en Colab. Ejecuta las etapas en el [orden documentado](notebooks/README.md), de arriba abajo en una sesión nueva por notebook.
+   Direct dependencies are pinned; transitive packages are not locked. The installation and notebooks were checked on Windows with Python 3.14.0; other platforms and Colab may differ.
+3. Run **01** then **02**. Notebook 02 writes SQLite and a matching manifest outside Git; select a fresh `C2C_OUTPUT_DIR` if outputs already exist. Run **03** against that pair, setting `C2C_DIR` when needed. Run **02b** separately from the original CSV.
+4. Follow the [notebook execution guide](notebooks/README.md), [data guidance](data/README.md) and [data contract](docs/contrato_datos.md). Configure `REPORTS_DIR` when generating analysis outputs in a separate location.
 
-Para la entrega de los insumos, consulta el [contrato de datos de la copia recibida](docs/contrato_datos.md) y la [guía de integración en Colab](docs/integracion_colab.md).
+The original and processed datasets are excluded from Git. The guides distinguish documented local and Colab evidence; the complete 02→03 flow has not been verified in Colab.
 
-## Reproducibility
+## Team and Contributions
 
-- Guarda el archivo original sin modificar y registra URL, fecha de descarga, hash SHA-256, dimensiones y alcance.
-- Mantén los datos originales y procesados en Drive compartido o en las rutas locales excluidas por Git. Registra los insumos y las salidas de cada notebook.
-- Documenta filtros, exclusiones, conversiones, unidades, manejo de faltantes y definiciones de métricas en la [bitácora metodológica](docs/decisiones_metodologicas.md).
-- Identifica el commit y las versiones de Python y de las bibliotecas usadas en cada ejecución que se comparta.
+This is a collaborative project. The role descriptions below are **proposed and await confirmation by the team**; they do not imply exclusive authorship.
 
-## Project Status
+- **Samir Leonardo Caizapasto Hernández** — project coordination, reproducible adaptation, processing, validation, documentation and integration.
+- **Kevin Matías Morocho Sani** — exploratory data analysis and review of statistical analysis and visualizations.
+- **Luis Alberto Luna Arana** — implementation and refinement of five literature-informed metrics.
 
-**Notebooks de exploración, procesamiento, métricas y análisis disponibles**
+Git history and pull requests preserve the development record.
 
-El estudio cuenta con exploración (Notebook 01), procesamiento no destructivo (Notebook 02) y análisis y visualización de las diez preguntas (Notebook 03). Las cinco métricas adicionales M1–M5 se calculan en el Notebook 02b a partir del CSV original, cada una con sus filtros, y se documentan en [Métricas nuevas](docs/metricas_nuevas.md). No se incorporan automáticamente a SQLite ni a los análisis del Notebook 03. Los resultados se interpretan según su cobertura, sus criterios de selección y sus limitaciones; la preparación de la presentación continúa.
+## Limitations
 
-## Team
+- Coverage reflects the reporting program; properties and campuses are not a representative sample of all Chicago buildings.
+- Missingness and eligibility vary by year and question. Annual cross-sections differ from a fixed longitudinal panel.
+- IQR flags identify unusual observations within chosen comparison groups, not verified errors or diagnoses.
+- Community-area labels are text-grouped, not geographically validated. Statistical associations are not causal effects.
+- Site EUI is an intensity, not absolute energy consumption; total emissions differ from emissions intensity.
 
-Grupo 3 · Ingeniería en Computación
+## References, Data Attribution and Academic Context
 
-- Samir Leonardo Caizapasto Hernández
-- Kevin Matías Morocho Sani
-- Luis Alberto Luna Arana
-
-## References and Attribution
-
-- City of Chicago. [Chicago Energy Benchmarking](https://data.cityofchicago.org/d/xq83-jr8c) y [metadatos oficiales](https://data.cityofchicago.org/api/views/xq83-jr8c).
-- City of Chicago. Los metadatos indican *See Terms of Use*. Revisar los [términos del Data Portal](https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html) antes de redistribuir datos o publicar derivados. La licencia del código del equipo queda pendiente de acuerdo.
-
-## Academic Context
-
-Escuela Superior Politécnica del Litoral (ESPOL), Ecuador · Introducción a la Ciencia de Datos (CCPG1047) · PAO 2026-II · Paralelo 1 · Verónica Duarte M., PhD · Proyecto del primer parcial.
+- **Data:** City of Chicago, [Chicago Energy Benchmarking](https://data.cityofchicago.org/d/xq83-jr8c); [official metadata](https://data.cityofchicago.org/api/views/xq83-jr8c).
+- **Methods:** [business questions](docs/preguntas_de_negocio.md), [methodological decisions](docs/decisiones_metodologicas.md) and [metric references](docs/metricas_nuevas.md).
+- **Data terms:** consult the City's [Data Portal terms](https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html) before redistributing data or derivatives. No code license is specified in this repository.
+- **Academic context:** collaborative project developed for Introduction to Data Science at Escuela Superior Politécnica del Litoral (ESPOL), Ecuador.
