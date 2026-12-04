@@ -1,3 +1,5 @@
-# Dependencias directas para ejecutar el notebook de exploración.
-pandas
-matplotlib
+# Direct runtime dependencies verified with Python 3.14.0 (Windows).
+pandas==2.3.3
+numpy==2.3.4
+scipy==1.16.3
+matplotlib==3.10.7

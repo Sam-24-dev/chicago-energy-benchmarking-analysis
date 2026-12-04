@@ -1,0 +1,5 @@
+# Notebook execution and Jupyter kernel, in addition to runtime dependencies.
+-r requirements.txt
+nbclient==0.10.3
+nbformat==5.10.4
+ipykernel==7.1.0
